@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Absensi Wajah</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Satu kolom seperti buku absen bergaris; tinta biru tua, warna hanya untuk status kehadiran. */
+  --paper:#EEF1F6; --surface:#FFFFFF; --ink:#16203A; --muted:#5A6580; --line:#D5DBE6;
+  --accent:#27348B; --accent-ink:#FFFFFF; --accent-soft:#E4E7F7;
+  --hadir:#12703F; --hadir-bg:#DDF3E6; --sakit:#8A5600; --sakit-bg:#FBEBC8;
+  --izin:#0A6594; --izin-bg:#D9EEF9; --alpa:#B3261E; --alpa-bg:#FADBD8;
+  --font-display:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif;
+  --font-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --paper:#0F1424; --surface:#182036; --ink:#E8ECF6; --muted:#9AA5BF; --line:#2C3654;
+    --accent:#AAB5FF; --accent-ink:#10173A; --accent-soft:#232C52;
+    --hadir:#6FD9A0; --hadir-bg:#143524; --sakit:#F2C261; --sakit-bg:#3A2C0C;
+    --izin:#7CC8F2; --izin-bg:#0E2F42; --alpa:#FF9A92; --alpa-bg:#44181A;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--font-body)}
+h1,h2,p,ol,ul{margin:0}
+ol,ul{padding:0;list-style:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.tengah{min-height:100vh;display:grid;place-items:center;padding:16px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.top .wrap{padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:700 22px/1.15 var(--font-display);letter-spacing:-.01em;text-wrap:balance}
+h2{font:700 16px/1.25 var(--font-body)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.chip.ok{color:var(--hadir);border-color:var(--hadir)} .chip.off{color:var(--alpa);border-color:var(--alpa)}
+
+main.wrap{padding-top:14px;padding-bottom:96px}
+.view{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card.waspada{border-color:var(--sakit)}
+.hint{color:var(--muted);font-size:13px;max-width:65ch}
+.besar{font:700 20px/1.2 var(--font-display);text-wrap:balance;overflow-wrap:anywhere}
+.datehead{font:700 19px/1.2 var(--font-display);text-wrap:balance}
+.field{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.fgroup{display:flex;flex-direction:column;gap:3px}
+input[type="text"],input[type="password"],input[type="number"],input[type="date"],input[type="time"],select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:16px;font-weight:500;color:var(--ink)}
+textarea{resize:vertical;line-height:1.45}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inline{display:flex;gap:8px;flex-wrap:wrap}
+.inline > input,.inline > select{flex:1 1 180px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;user-select:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--alpa);border-color:var(--alpa)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:13px}
+.btn.lebar{width:100%}
+.btn[disabled]{opacity:.5;pointer-events:none}
+input.vh:focus-visible + label.btn{outline:2px solid var(--accent);outline-offset:2px}
+.progress{font-size:13px;font-weight:600;color:var(--accent)}
+.progress:empty{display:none}
+.progress.err{color:var(--alpa)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.kodein{font:700 28px/1 var(--font-display)!important;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+
+.masuk{width:min(380px,100%)}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.listhead span{font-size:13px;color:var(--muted)}
+.plain li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0}
+.plain li + li{border-top:1px solid var(--line)}
+.who{display:flex;flex-direction:column;min-width:0}
+.nm{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.meta{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:14px}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:var(--paper);color:var(--muted)}
+.tag.H{background:var(--hadir-bg);color:var(--hadir)}
+.tag.A{background:var(--alpa-bg);color:var(--alpa)}
+.tag.S{background:var(--sakit-bg);color:var(--sakit)}
+.slotbaru{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slotbaru label:first-child{grid-column:1/-1}
+.slotbaru label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:0}
+.slotbaru select,.slotbaru input{text-transform:none;letter-spacing:0}
+
+.bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line)}
+.bar span{display:block;height:100%}
+.bar .bH{background:var(--hadir)} .bar .bS{background:var(--sakit)} .bar .bI{background:var(--izin)} .bar .bA{background:var(--alpa)}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{display:flex;flex-direction:column;padding:8px;border-radius:8px;background:var(--paper);min-width:0}
+.tile b{font:700 22px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{font-size:11px;font-weight:700;color:var(--muted)}
+.tile.tH b{color:var(--hadir)} .tile.tS b{color:var(--sakit)} .tile.tI b{color:var(--izin)} .tile.tA b{color:var(--alpa)}
+
+.ledger .row{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:9px 0 9px 8px;border-left:3px solid transparent}
+.ledger .row + .row{border-top:1px solid var(--line)}
+.row.is-H{border-left-color:var(--hadir)} .row.is-S{border-left-color:var(--sakit)} .row.is-I{border-left-color:var(--izin)} .row.is-A{border-left-color:var(--alpa)}
+.no{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;font-weight:600}
+.seg{display:flex;gap:4px}
+.st{width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-weight:700;cursor:pointer;padding:0}
+.st-H[aria-pressed="true"]{background:var(--hadir-bg);color:var(--hadir);border-color:var(--hadir)}
+.st-S[aria-pressed="true"]{background:var(--sakit-bg);color:var(--sakit);border-color:var(--sakit)}
+.st-I[aria-pressed="true"]{background:var(--izin-bg);color:var(--izin);border-color:var(--izin)}
+.st-A[aria-pressed="true"]{background:var(--alpa-bg);color:var(--alpa);border-color:var(--alpa)}
+.srow{cursor:pointer}
+
+.qr{display:grid;place-items:center;padding:12px;background:#FFFFFF;border-radius:10px;border:1px solid var(--line)}
+.qr svg{width:min(260px,100%);height:auto;display:block}
+.rowform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rowform label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);min-width:0}
+.rowform select{text-transform:none;letter-spacing:0}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tablewrap:empty{display:none}
+table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th{font-size:11px;color:var(--muted);background:var(--paper);font-weight:700}
+th button{font:inherit;color:var(--accent);background:none;border:0;padding:2px 4px;cursor:pointer;text-decoration:underline;line-height:1.3}
+td.l,th.l{text-align:left;position:sticky;left:0;background:var(--surface);min-width:140px;max-width:190px;white-space:normal;overflow-wrap:anywhere;font-weight:600}
+th.l{background:var(--paper)}
+td.cH{color:var(--hadir);font-weight:700} td.cS{color:var(--sakit);font-weight:700} td.cI{color:var(--izin);font-weight:700} td.cA{color:var(--alpa);font-weight:700}
+td.sum{font-weight:700} td.dim{color:var(--muted)}
+tr.guru td{background:var(--accent-soft);font-weight:700}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line)}
+.tabs div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 4px 10px;color:var(--muted);background:none;border:0;font-size:11px;font-weight:700;cursor:pointer}
+.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button[aria-current="page"]{color:var(--accent)}
+
+.sukses{align-items:center;text-align:center;border-color:var(--hadir)}
+.centang{width:72px;height:72px;border-radius:50%;background:var(--hadir-bg);color:var(--hadir);display:grid;place-items:center}
+.centang svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+.overlay{position:fixed;inset:0;z-index:30;background:#080B18;display:grid;place-items:center;padding:16px;overflow:auto}
+.kambox{width:min(400px,100%);display:flex;flex-direction:column;gap:12px;color:#F2F4FA}
+.kambox h2{font:700 19px/1.2 var(--font-display)}
+.kamview{position:relative;aspect-ratio:3/4;background:#000;border-radius:16px;overflow:hidden}
+.kamview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.oval{position:absolute;left:18%;right:18%;top:12%;bottom:20%;border:3px solid rgba(255,255,255,.75);border-radius:50%;pointer-events:none;transition:border-color .15s}
+.oval.siap{border-color:#6FD9A0;border-width:4px}
+.kamlangkah{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));font:700 18px/1.25 var(--font-display);text-align:center;text-wrap:balance}
+.kamlangkah:empty{display:none}
+.kamlangkah.ok{background:rgba(18,112,63,.92);font-size:22px}
+.kamlangkah.err{background:rgba(179,38,30,.9)}
+.kamview video.belakang{transform:none}
+.opsesi li{align-items:flex-start}
+.angka{font:700 18px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.contohwa{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.cekgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.kambox .progress{color:#C9D1FF;font-size:15px;text-align:center;min-height:44px}
+.kambox .progress.err{color:#FFB4AC}
+.kambox .progress.ok{color:#9EF0BF}
+.kamlog{list-style:none;margin:0;padding:0;max-height:132px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.kamlog li{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.1);overflow-wrap:anywhere}
+.kambox .btn{background:transparent;color:#F2F4FA;border-color:rgba(255,255,255,.4)}
+.kambox .btn.primary{background:#F2F4FA;color:#10173A;border-color:#F2F4FA}
+
+.layarkode{background:#0B1030;color:#F2F4FA;z-index:35}
+.kodebox{width:min(760px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.kodekelas{font:700 22px/1.2 var(--font-display);text-wrap:balance}
+.kodeangka{font:700 min(30vw,190px)/1 var(--font-display);letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.kodebar{width:min(520px,90%);height:10px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}
+.kodebar span{display:block;height:100%;background:#9EF0BF;width:100%}
+.kodeqr{background:#FFFFFF;border-radius:12px;padding:10px}
+.kodeqr:empty{display:none}
+.kodeqr svg{width:min(42vh,220px);height:auto;display:block}
+.kodehint{font-size:15px;color:#C9D1FF;max-width:60ch}
+.layarkode .btn{background:transparent;color:#F2F4FA;border-color:rgba(255,255,255,.4)}
+
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:88%;margin:auto auto 0;border-radius:16px 16px 0 0}
+dialog::backdrop{background:rgba(10,14,30,.55)}
+@media (min-width:640px){dialog{margin:auto;border-radius:16px}}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dhead h2{font:700 18px/1.2 var(--font-display);overflow-wrap:anywhere}
+.dbody{padding:16px;display:flex;flex-direction:column;gap:14px}
+.toast{position:fixed;left:16px;right:16px;bottom:92px;z-index:40;margin:0 auto;max-width:520px;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600;text-align:center}
+.toast:empty{display:none}
+@media (max-width:400px){ .st{width:34px;height:36px} .tile b{font-size:19px} .tile{padding:7px 6px} }
+</style>
+</head>
+<body>
+
+<div id="muat" class="tengah"><p class="hint">Memuat aplikasi</p></div>
+
+<!-- ============ MASUK PENDIDIK ============ -->
+<section id="layarMasuk" class="tengah" hidden>
+  <form id="formMasuk" class="card masuk" autocomplete="on">
+    <h1>Absensi Wajah</h1>
+    <p class="hint">Masuk sebagai pendidik untuk membuka pertemuan dan melihat rekap, atau sebagai operator untuk memindai wajah peserta. Anggota tidak perlu masuk; cukup buka tautan dari pendidik.</p>
+    <div class="fgroup"><label class="field" for="inUser">Nama pengguna</label><input id="inUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <div class="fgroup"><label class="field" for="inSandi">Kata sandi</label><input id="inSandi" type="password" autocomplete="current-password"></div>
+    <p class="progress err" id="masukPesan" role="alert"></p>
+    <button class="btn primary" type="submit" id="btnMasuk">Masuk</button>
+  </form>
+</section>
+
+<!-- ============ PENDIDIK ============ -->
+<section id="layarGuru" hidden>
+  <header class="top"><div class="wrap brand"><h1>Absensi Wajah</h1><span class="chip" id="chipTgl"></span></div></header>
+  <main class="wrap">
+
+    <div class="view" id="v-dasbor">
+      <div class="card">
+        <span class="field">Pendidik</span>
+        <p class="besar" id="dNama"></p>
+        <p class="hint" id="dSekolah"></p>
+        <h2>Absen pendidik hari ini</h2>
+        <ul class="plain" id="dAbsenGuru"></ul>
+      </div>
+      <div class="card" id="dJadwalKartu" hidden>
+        <h2>Jadwal hari ini</h2>
+        <ul class="plain" id="dJadwal"></ul>
+        <p class="hint" id="dJadwalInfo"></p>
+      </div>
+      <div class="card">
+        <h2>Buka pertemuan hari ini</h2>
+        <div class="inline"><select id="dKelas" aria-label="Kelas"></select><button type="button" class="btn primary" id="dBuka">Buka pertemuan</button></div>
+        <p class="hint">Untuk pertemuan di luar jadwal. Kelas yang punya jadwal dibuka otomatis; atur jadwal di menu Anggota, Jadwal &amp; tautan tetap.</p>
+      </div>
+      <div class="card">
+        <div class="listhead"><h2>Pertemuan hari ini</h2><button type="button" class="btn small" id="dSegar">Segarkan</button></div>
+        <ul class="plain" id="dSesi"></ul>
+      </div>
+    </div>
+
+    <div class="view" id="v-sesi" hidden>
+      <div class="actions"><button type="button" class="btn small" id="sKembali">Kembali</button><span class="chip" id="sChip"></span></div>
+      <div class="listhead"><div><p class="datehead" id="sJudul"></p><p class="hint" id="sSub"></p></div><button type="button" class="btn small" id="sUbah">Ubah pertemuan</button></div>
+      <div class="card" id="sBagi">
+        <h2>Bagikan ke anggota</h2>
+        <div class="inline"><input id="sTautan" type="text" readonly aria-label="Tautan absensi"><button type="button" class="btn primary" id="sSalin">Salin</button></div>
+        <div class="actions"><a class="btn" id="sWa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a><button type="button" class="btn" id="sQrBtn">Tampilkan kode QR</button></div>
+        <div id="sQr" class="qr" hidden></div>
+        <p class="hint">Ini tautan tetap kelas: cukup dibagikan sekali, misalnya disematkan di grup kelas. Tautan selalu mengarah ke pertemuan yang sedang dibuka. Anggota membuka tautan, kamera memindai wajah, lalu nama dikenali dan dicatat hadir otomatis.</p>
+        <p class="hint" id="sLokasi"></p>
+        <div class="actions"><button type="button" class="btn primary" id="sKodeBtn">Tampilkan kode kehadiran di layar</button></div>
+      </div>
+      <div class="card waspada" id="sTolak" hidden>
+        <div class="listhead"><h2>Perlu tindakan</h2><span id="sTolakInfo"></span></div>
+        <p class="hint">Absen yang ditolak karena HP. Izinkan HP baru hanya bila anggotanya memang ada di depan Anda dan benar berganti HP atau peramban.</p>
+        <ul class="plain" id="sTolakDaftar"></ul>
+      </div>
+      <div class="card">
+        <h2>Pindai wajah anggota dari HP ini</h2>
+        <p class="hint" id="sPindaiInfo"></p>
+        <div class="actions"><button type="button" class="btn primary" id="sPindai">Mulai pindai wajah</button></div>
+      </div>
+      <div class="card" id="sGuru"></div>
+      <div class="card" id="sRingkas"></div>
+      <div class="card">
+        <div class="listhead"><h2>Daftar hadir</h2><span id="sInfo"></span></div>
+        <ol class="ledger" id="sDaftar"></ol>
+      </div>
+      <div class="card">
+        <p class="hint" id="sOtomatis" hidden></p>
+        <label class="check" for="sAlpa" id="sAlpaLabel"><input type="checkbox" id="sAlpa" checked>Saat menutup, tandai yang belum absen sebagai Alpa</label>
+        <div class="actions"><button type="button" class="btn primary" id="sTutup">Tutup pertemuan</button><button type="button" class="btn danger" id="sHapus">Hapus pertemuan</button></div>
+      </div>
+    </div>
+
+    <div class="view" id="v-anggota" hidden>
+      <div class="card">
+        <div class="fgroup"><label class="field" for="aKelas">Kelas</label><select id="aKelas"></select></div>
+        <div class="actions"><button type="button" class="btn small primary" id="aJadwal">Jadwal &amp; tautan tetap</button><button type="button" class="btn small" id="aUbahKelas">Ubah kelas</button><button type="button" class="btn small" id="aKelasBaru">Kelas baru</button></div>
+      </div>
+      <div class="card">
+        <h2>Tambah anggota</h2>
+        <div class="fgroup"><label class="field" for="aBaru">Nama, satu per baris</label><textarea id="aBaru" rows="3" placeholder="Aisyah Putri&#10;Budi Santoso, 2231, 081234567890"></textarea></div>
+        <p class="hint">Format tiap baris: Nama, NIS/NIM, nomor WA orang tua. NIS dan nomor boleh kosong. Boleh menempel ratusan baris sekaligus dari Excel.</p>
+        <div class="actions"><button type="button" class="btn primary" id="aTambah">Tambah ke kelas</button></div>
+      </div>
+      <div class="card">
+        <div class="listhead"><h2>Anggota</h2><span id="aInfo"></span></div>
+        <p class="hint">Wajah anggota hanya bisa didaftarkan dari sini. Kamera mengambil 5 pola wajah dan memeriksa cahaya serta arah wajah. Daftarkan di tempat terang dengan cahaya dari depan (bukan dari belakang anggota), wajah lurus, tanpa masker. Untuk ratusan anggota, beberapa HP boleh mendaftarkan sekaligus dengan akun yang sama.</p>
+        <div class="actions"><button type="button" class="btn primary" id="aBeruntun">Daftarkan wajah berurutan</button><button type="button" class="btn" id="aWaMassal">Isi nomor WA orang tua</button></div>
+        <ol class="ledger" id="aDaftar"></ol>
+      </div>
+    </div>
+
+    <div class="view" id="v-rekap" hidden>
+      <div class="card">
+        <h2>Rekap absensi</h2>
+        <div class="rowform">
+          <label for="rKelas">Kelas<select id="rKelas"></select></label>
+          <label for="rBulan">Periode<select id="rBulan"><option value="">Semua pertemuan</option></select></label>
+        </div>
+        <p class="hint" id="rKepala"></p>
+        <div class="tablewrap" id="rWrap"></div>
+        <div class="actions"><button type="button" class="btn primary" id="rSheet">Buat rekap di Google Sheets</button><a class="btn" id="rBuka" target="_blank" rel="noopener" hidden>Buka rekap</a></div>
+        <p class="hint">Ketuk judul kolom pertemuan untuk membuka dan mengoreksi daftar hadirnya. Rekap di Google Sheets bisa dicetak atau diunduh sebagai Excel dan PDF.</p>
+      </div>
+    </div>
+
+    <div class="view" id="v-akun" hidden>
+      <div class="card">
+        <h2>Identitas</h2>
+        <div class="fgroup"><label class="field" for="kNama">Nama pendidik</label><input id="kNama" type="text" maxlength="120"></div>
+        <div class="fgroup"><label class="field" for="kSekolah">Sekolah atau kampus</label><input id="kSekolah" type="text" maxlength="120"></div>
+        <div class="fgroup"><label class="field" for="kAmbang">Ketelitian pengenalan wajah</label>
+          <select id="kAmbang"><option value="0.44">Ketat</option><option value="0.5">Normal</option><option value="0.56">Longgar</option></select></div>
+        <div class="actions"><button type="button" class="btn primary" id="kSimpan">Simpan</button></div>
+      </div>
+      <div class="card">
+        <h2>Keamanan absen</h2>
+        <div class="fgroup"><label class="field" for="kGerak">Uji gerak kepala (menolak foto)</label>
+          <select id="kGerak"><option value="1">Wajib: tengok ke samping lalu hadap lagi</option><option value="0">Tidak dipakai</option></select></div>
+        <div class="fgroup"><label class="field" for="kKunciHp">Satu HP satu anggota</label>
+          <select id="kKunciHp"><option value="tetap">Tetap: HP terikat ke anggota sejak absen pertama</option><option value="pertemuan">Per pertemuan saja</option></select></div>
+        <div class="fgroup"><label class="field" for="kBukti">Bukti berada di tempat</label>
+          <select id="kBukti"><option value="gps_kode">GPS, atau kode layar bila GPS meleset</option><option value="gps">GPS saja</option><option value="kode">Kode layar saja</option></select></div>
+        <div class="fgroup"><label class="field" for="kToleransi">Toleransi ketepatan GPS</label>
+          <select id="kToleransi"><option value="0">0 meter</option><option value="10">10 meter</option><option value="20">20 meter</option><option value="30">30 meter</option><option value="50">50 meter</option></select></div>
+        <p class="hint">Tetap: HP yang pertama kali dipakai anggota menjadi HP-nya. HP itu tidak bisa dipakai anggota lain, dan anggota itu tidak bisa absen dari HP lain sampai Anda mengizinkan HP barunya. Toleransi: bila GPS HP melaporkan ketepatan ±25 m dan toleransi 20 m, batas absen menjadi radius + 20 m. Kode layar: 4 angka yang berganti tiap 30 detik, ditampilkan dari halaman pertemuan, cocok untuk aula atau gedung bertingkat.</p>
+        <div class="actions"><button type="button" class="btn primary" id="kKeamanan">Simpan keamanan</button></div>
+      </div>
+      <div class="card">
+        <h2>Lokasi absen</h2>
+        <p class="hint">Bila ada lokasi terdaftar, absen wajah lewat tautan hanya diterima saat HP berada dalam radius lokasi itu (atau dengan kode layar, sesuai pengaturan keamanan). Hapus semua lokasi untuk mematikan pembatasan.</p>
+        <ul class="plain" id="lDaftar"></ul>
+        <div class="fgroup"><label class="field" for="lRadius">Radius umum</label>
+          <select id="lRadius"><option value="10">10 meter</option><option value="20">20 meter</option><option value="30">30 meter</option><option value="40">40 meter</option><option value="50">50 meter</option><option value="60">60 meter</option><option value="75">75 meter</option><option value="100">100 meter</option><option value="150">150 meter</option><option value="200">200 meter</option><option value="300">300 meter</option><option value="500">500 meter</option></select></div>
+        <p class="hint">Ketepatan GPS HP biasanya 5 sampai 20 meter di luar ruangan dan 20 sampai 50 meter di dalam gedung. Untuk aula atau gedung, pakai radius 50 meter atau lebih, atau aktifkan kode layar.</p>
+        <div class="actions"><button type="button" class="btn primary" id="lSini">Tambah dari posisi saya sekarang</button><button type="button" class="btn" id="lManual">Tambah dengan koordinat</button><button type="button" class="btn" id="lCek">Cek jarak saya</button></div>
+        <ul class="plain" id="lHasil" hidden></ul>
+        <p class="hint">Daftarkan lokasi saat Anda berdiri di tengah ruang kelas atau gedung. Untuk memakai lokasi berbeda per kelas, pilih lokasinya di menu Anggota, Ubah kelas.</p>
+      </div>
+      <div class="card" id="waKartu">
+        <div class="listhead"><h2>Rekap WhatsApp orang tua</h2><span class="chip" id="waChip"></span></div>
+        <p class="hint">Setiap minggu, rekap kehadiran 7 hari terakhir tiap anggota dikirim otomatis ke nomor WA orang tua yang terdaftar. Nomor diisi di menu Anggota. Pengiriman memakai layanan WhatsApp yang Anda pilih; tokennya disimpan di server dan tidak tampil lagi di sini.</p>
+        <div class="rowform">
+          <label for="waAktif">Kirim otomatis<select id="waAktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label>
+          <label for="waLayanan">Layanan<select id="waLayanan"><option value="fonnte">Fonnte</option><option value="cloud">WhatsApp Cloud API (Meta)</option></select></label>
+        </div>
+        <div class="rowform">
+          <label for="waHari">Hari<select id="waHari"><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option><option value="7">Minggu</option></select></label>
+          <label for="waJam">Jam (WIB)<select id="waJam"></select></label>
+        </div>
+        <div class="fgroup"><label class="field" for="waToken" id="waTokenLabel">Token perangkat Fonnte</label><input id="waToken" type="password" autocomplete="off" spellcheck="false"></div>
+        <div class="view" id="waCloud" hidden>
+          <div class="fgroup"><label class="field" for="waPhoneId">Phone number ID</label><input id="waPhoneId" type="text" inputmode="numeric" autocomplete="off"></div>
+          <div class="rowform">
+            <label for="waTemplate">Nama template<input id="waTemplate" type="text" autocomplete="off" spellcheck="false" placeholder="rekap_kehadiran"></label>
+            <label for="waBahasa">Bahasa template<input id="waBahasa" type="text" autocomplete="off" spellcheck="false" placeholder="id"></label>
+          </div>
+          <p class="hint">Pesan otomatis lewat Cloud API wajib memakai template yang sudah disetujui Meta. Buat template kategori Utilitas, bahasa Indonesia, di WhatsApp Manager dengan isi di bawah ini (9 variabel), lalu tulis namanya di atas.</p>
+          <p class="contohwa" id="waTemplatTeks"></p>
+          <div class="actions"><button type="button" class="btn small" id="waSalinTemplat">Salin isi template</button></div>
+        </div>
+        <div class="view" id="waFonnte">
+          <div class="fgroup"><label class="field" for="waPesan">Isi pesan</label><textarea id="waPesan" rows="9"></textarea></div>
+          <p class="hint">Kata dalam kurung kurawal diganti otomatis: {nama} {nis} {kelas} {periode} {hadir} {sakit} {izin} {alpa} {belum} {pertemuan} {persen} {rincian} {pengirim} {sekolah} {pendidik}.</p>
+          <div class="actions"><button type="button" class="btn small" id="waPesanAwal">Kembalikan pesan awal</button></div>
+        </div>
+        <span class="field">Kelas yang dikirimi</span>
+        <p class="hint">Bila tidak ada yang dicentang, semua kelas dikirimi.</p>
+        <div class="cekgrid" id="waKelas"></div>
+        <div class="actions"><button type="button" class="btn primary" id="waSimpan">Simpan</button><button type="button" class="btn" id="waPratinjau">Pratinjau minggu ini</button><button type="button" class="btn" id="waKirim">Kirim sekarang</button></div>
+        <div class="inline"><input id="waUjiNo" type="text" inputmode="tel" autocomplete="tel" placeholder="Nomor WA Anda untuk uji" aria-label="Nomor WA untuk uji"><button type="button" class="btn" id="waUji">Kirim uji</button></div>
+        <div class="view" id="waLog"></div>
+      </div>
+      <div class="card">
+        <div class="listhead"><h2>Akun operator</h2><button type="button" class="btn small primary" id="opTambah">Tambah operator</button></div>
+        <p class="hint">Operator masuk dari halaman yang sama dengan nama pengguna dan kata sandinya sendiri, lalu memindai wajah peserta dengan kamera HP atau tablet operator pada pertemuan yang sedang dibuka. Operator tidak bisa melihat rekap, mengubah anggota, atau mengubah pengaturan. Untuk acara besar, siapkan beberapa operator di beberapa pintu masuk.</p>
+        <ul class="plain" id="opDaftar"></ul>
+      </div>
+      <div class="card">
+        <h2>Ganti kata sandi</h2>
+        <div class="fgroup"><label class="field" for="kLama">Kata sandi lama</label><input id="kLama" type="password" autocomplete="current-password"></div>
+        <div class="fgroup"><label class="field" for="kBaru">Kata sandi baru (minimal 8 karakter)</label><input id="kBaru" type="password" autocomplete="new-password"></div>
+        <div class="actions"><button type="button" class="btn" id="kSandi">Ganti kata sandi</button></div>
+      </div>
+      <div class="card">
+        <h2>Data</h2>
+        <p class="hint">Semua data tersimpan di Google Sheets milik Anda. Foto tidak disimpan; yang disimpan hanya pola angka wajah dan kode acak HP.</p>
+        <div class="actions"><a class="btn" id="kBuku" target="_blank" rel="noopener">Buka data di Google Sheets</a><button type="button" class="btn" id="kResetWajah">Hapus data wajah pendidik</button><button type="button" class="btn danger" id="kKeluar">Keluar</button></div>
+      </div>
+    </div>
+  </main>
+  <nav class="tabs" aria-label="Menu utama"><div>
+    <button type="button" data-tab="dasbor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Dasbor</button>
+    <button type="button" data-tab="anggota"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.2 5 2.6 5 5.8"/></svg>Anggota</button>
+    <button type="button" data-tab="rekap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>Rekap</button>
+    <button type="button" data-tab="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>Akun</button>
+  </div></nav>
+</section>
+
+<!-- ============ OPERATOR ============ -->
+<section id="layarOperator" hidden>
+  <header class="top"><div class="wrap brand"><div><h1>Absensi Wajah</h1><p class="hint" id="oNama"></p></div><span class="chip" id="oTgl"></span></div></header>
+  <main class="wrap" style="padding-bottom:32px">
+    <div class="view">
+      <div class="card">
+        <div class="listhead"><h2>Pertemuan yang sedang dibuka</h2><button type="button" class="btn small" id="oSegar">Segarkan</button></div>
+        <ul class="plain opsesi" id="oSesi"></ul>
+        <p class="hint" id="oKet"></p>
+      </div>
+      <div class="card">
+        <h2>Cara memindai</h2>
+        <p class="hint">Ketuk Mulai pindai, lalu arahkan kamera HP atau tablet ini ke wajah peserta satu per satu. Peserta berdiri sekitar setengah meter dari kamera, menghadap lurus, tanpa masker, dengan cahaya dari depan. Nama yang dikenali tampil besar di layar dan langsung tercatat hadir. Pakai tombol Ganti kamera untuk beralih antara kamera depan (tablet menghadap peserta) dan kamera belakang (HP dipegang operator).</p>
+        <label class="check" for="oBunyi"><input type="checkbox" id="oBunyi" checked>Bunyi tanda saat wajah tercatat atau ditolak</label>
+        <div class="actions"><button type="button" class="btn danger" id="oKeluar">Keluar</button></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ ANGGOTA ============ -->
+<section id="layarSiswa" hidden>
+  <header class="top"><div class="wrap"><h1 id="mKelas">Absensi</h1><p class="hint" id="mSub"></p></div></header>
+  <main class="wrap">
+    <div class="view">
+      <div class="card" id="mPesan" hidden></div>
+      <div class="card" id="mAksi" hidden>
+        <h2>Absen dengan wajah</h2>
+        <p class="hint" id="mPetunjuk">Kamera terbuka otomatis dan wajah Anda dikenali tanpa memilih nama. Izinkan akses lokasi dan kamera bila diminta. Hadap lurus ke kamera di tempat terang tanpa masker, lalu ikuti petunjuk di layar: tengok pelan ke samping, kemudian hadap lurus lagi. Satu HP hanya untuk satu orang.</p>
+        <div class="fgroup" id="mKodeBox" hidden>
+          <label class="field" for="mKode">Kode kehadiran dari layar pendidik</label>
+          <div class="inline"><input id="mKode" class="kodein" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000"><button type="button" class="btn primary" id="mKodeKirim">Lanjut</button></div>
+          <p class="hint" id="mKodeInfo"></p>
+        </div>
+        <p class="progress" id="mStatus" role="status" aria-live="polite"></p>
+        <div class="actions"><button type="button" class="btn primary" id="mPindai">Pindai wajah</button></div>
+      </div>
+      <div class="card sukses" id="mSukses" hidden></div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ KAMERA ============ -->
+<div class="overlay" id="kamera" hidden>
+  <div class="kambox">
+    <h2 id="kamJudul">Pindai wajah</h2>
+    <div class="kamview" id="kamView"><video id="kamVideo" playsinline muted autoplay></video><div class="oval" id="kamOval" aria-hidden="true"></div><p class="kamlangkah" id="kamLangkah" aria-live="assertive"></p></div>
+    <p class="progress" id="kamStatus" role="status" aria-live="polite"></p>
+    <ul class="kamlog" id="kamLog" hidden></ul>
+    <div class="actions" id="kamCadangan" hidden>
+      <input class="vh" type="file" id="kamFile" accept="image/*" capture="user">
+      <label class="btn primary lebar" for="kamFile">Ambil foto wajah</label>
+    </div>
+    <button type="button" class="btn lebar" id="kamBalik" hidden>Ganti kamera depan/belakang</button>
+    <button type="button" class="btn lebar" id="kamGanti">Kamera bermasalah? Pakai foto</button>
+    <button type="button" class="btn lebar" id="kamLewati" hidden>Lewati anggota ini</button>
+    <button type="button" class="btn lebar" id="kamBatal">Batal</button>
+  </div>
+</div>
+
+<!-- ============ LAYAR KODE KEHADIRAN (pendidik) ============ -->
+<div class="overlay layarkode" id="layarKode" hidden>
+  <div class="kodebox">
+    <p class="kodekelas" id="lkKelas"></p>
+    <p class="kodehint">Kode kehadiran</p>
+    <p class="kodeangka" id="lkAngka" aria-live="polite">····</p>
+    <div class="kodebar" aria-hidden="true"><span id="lkBar"></span></div>
+    <div class="kodeqr" id="lkQr"></div>
+    <p class="kodehint">Buka tautan absensi kelas, ketik kode ini, lalu pindai wajah. Bisa juga memindai kode QR dengan kamera HP. Kode berganti setiap 30 detik.</p>
+    <button type="button" class="btn" id="lkTutup">Tutup layar kode</button>
+  </div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgJudul">
+  <div class="dhead"><h2 id="dlgJudul"></h2><button type="button" class="btn small" id="dlgTutup">Tutup</button></div>
+  <div class="dbody" id="dlgIsi"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== WAJIB DIISI: URL aplikasi web Apps Script (berakhiran /exec) ===== */
+var API_URL = 'https://script.google.com/macros/s/AKfycbxqP_D2noX7wT5BmYH1Kd3RrHTIKRBKXocbPedJo91xNsN61U_ZwkFV2XZRKeeDX9eAuA/exec';
+</script>
+<script>
+(function(){
+'use strict';
+var LIB='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+var MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+var QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+var ST={H:'Hadir',S:'Sakit',I:'Izin',A:'Alpa'};
+var VIA={otomatis:'otomatis, tidak absen',wajah:'wajah',pendidik:'wajah, dipindai pendidik',daftar:'wajah, pendaftaran pertama',manual:'manual',hpbaru:'wajah, HP baru diizinkan pendidik',operator:'wajah, dipindai operator'};
+var ALASAN={hp_baru:'Wajah cocok, tetapi memakai HP atau peramban baru.',hp_lain:'Dipindai dari HP milik ',hp_sesi:'HP yang sama sudah dipakai untuk '};
+
+/* ---------- alat bantu ---------- */
+function $(s,r){return (r||document).querySelector(s);}
+function h(tag,a){
+  var e=document.createElement(tag),k,v,i;
+  for(k in (a||{})){ v=a[k]; if(v==null||v===false) continue;
+    if(k==='class') e.className=v;
+    else if(k.slice(0,2)==='on') e.addEventListener(k.slice(2),v);
+    else if(k==='value'||k==='checked'||k==='disabled'||k==='hidden'||k==='selected') e[k]=v;
+    else e.setAttribute(k,v===true?'':v);
+  }
+  var kids=[]; (function rata(arr){ for(var j=0;j<arr.length;j++){ if(Array.isArray(arr[j])) rata(arr[j]); else kids.push(arr[j]); } })(Array.prototype.slice.call(arguments,2));
+  for(i=0;i<kids.length;i++){ var c=kids[i]; if(c==null||c===false) continue; e.appendChild(typeof c==='object'?c:document.createTextNode(String(c))); }
+  return e;
+}
+function jeda(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){}}
+function tglPanjang(s){var p=String(s||'').split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d)?s:d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+function tglPendek(s){return s.slice(8,10)+'/'+s.slice(5,7);}
+function teksJarak(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';}
+var toastTimer=null;
+function toast(msg){var t=$('#toast');t.textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.textContent='';},4500);}
+function layar(id){['muat','layarMasuk','layarGuru','layarOperator','layarSiswa'].forEach(function(x){$('#'+x).hidden=x!==id;});}
+function isiPilihan(sel,daftar,nilai){ sel.textContent=''; daftar.forEach(function(o){sel.appendChild(h('option',{value:o.nilai,selected:o.nilai===nilai},o.nama));}); }
+
+/* ---------- panggilan ke server (dengan coba ulang otomatis saat server ramai) ---------- */
+var ULANG={infoKelas:1,infoPertemuan:1,absenWajah:1,cekKode:1,cekLokasi:1,dasbor:1,detailPertemuan:1,rekap:1,daftarAnggota:1,jadwalKelas:1,
+  absenWajahPendidik:1,daftarWajah:1,setStatus:1,kodeLayar:1,izinkanHp:1,lepasHp:1,lepasHpKelas:1,simpanPengaturan:1,simpanLokasi:1,keluar:1,
+  siapa:1,operatorInfo:1,absenWajahOperator:1,daftarOperator:1,infoWa:1,logWa:1,pratinjauWa:1,simpanWa:1,aturWaOrtu:1};
+function bisaUlang(pesan){ return /ramai|too many|simultan|invoked|timed out|timeout|Lock|HTTP 5|HTTP 429|JSON|fetch|network|Load failed|BATAS_WAKTU|aborted/i.test(String(pesan||'')); }
+function kirimApi(nama,args){
+  var ctrl=window.AbortController?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort();},45000):null;
+  return fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:nama,args:args}),redirect:'follow',signal:ctrl?ctrl.signal:undefined})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+    .then(function(teks){ if(t) clearTimeout(t); try{ return JSON.parse(teks); }catch(e){ throw new Error('JSON tidak terbaca (server sibuk)'); } },
+      function(e){ if(t) clearTimeout(t); if(e&&e.name==='AbortError') throw new Error('BATAS_WAKTU'); throw e; });
+}
+async function api(nama){
+  var args=Array.prototype.slice.call(arguments,1),maks=ULANG[nama]?5:1,akhir=null;
+  for(var i=0;i<maks;i++){
+    if(i) await jeda(Math.min(8000,1200*Math.pow(2,i-1))+Math.random()*1500);
+    try{
+      var r=await kirimApi(nama,args);
+      if(r&&r.__galat) throw new Error(r.__galat);
+      return r;
+    }catch(e){ akhir=e; if(sesiHabis(e)||!bisaUlang(e&&e.message)) throw e; }
+  }
+  throw akhir;
+}
+var T={token:null,d:null,tab:'dasbor',sesi:null,kode:null,asal:'dasbor',anggota:[],rekap:null,sibuk:false};
+function g(nama){
+  var args=[nama,T.token].concat(Array.prototype.slice.call(arguments,1));
+  return api.apply(null,args).catch(function(e){ if(sesiHabis(e)) keluarLokal('Sesi berakhir. Silakan masuk lagi.'); throw e; });
+}
+function sesiHabis(e){return String((e&&e.message)||e).indexOf('SESI_HABIS')>=0;}
+function galat(e){ if(sesiHabis(e)||(e&&(e.message==='BATAL'||e.message==='LEWATI'))) return; if(window.console) console.error(e);
+  if(e&&/KHUSUS_PENDIDIK/.test(e.message)){ toast(e.message.replace(/^.*KHUSUS_PENDIDIK:\s*/,'')); return; }
+  toast(bisaUlang(e&&e.message)?'Server sedang ramai atau internet lambat. Coba lagi sebentar.':'Terjadi gangguan. Periksa internet lalu coba lagi.'); }
+function hasilOk(r){ if(r&&r.ok) return true; toast((r&&r.pesan)||'Tidak berhasil. Coba lagi.'); return false; }
+async function kerja(btn,fn){
+  if(btn){ if(btn.disabled) return; btn.disabled=true; }
+  T.sibuk=true;
+  try{ return await fn(); }catch(e){ galat(e); }
+  finally{ T.sibuk=false; if(btn) btn.disabled=false; }
+}
+
+/* ---------- bunyi tanda saat memindai banyak orang ---------- */
+var AUD=null;
+function siapkanBunyi(){ try{ if(!AUD) AUD=new (window.AudioContext||window.webkitAudioContext)(); if(AUD.state==='suspended') AUD.resume(); }catch(e){} }
+function bunyi(ok){
+  if(lsGet('absen.bunyi')==='0'||!AUD) return;
+  try{
+    var t=AUD.currentTime,o=AUD.createOscillator(),gn=AUD.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(ok?880:240,t); if(ok) o.frequency.setValueAtTime(1320,t+0.09);
+    gn.gain.setValueAtTime(0.0001,t); gn.gain.exponentialRampToValueAtTime(0.35,t+0.02); gn.gain.exponentialRampToValueAtTime(0.0001,t+(ok?0.28:0.45));
+    o.connect(gn); gn.connect(AUD.destination); o.start(t); o.stop(t+0.5);
+  }catch(e){}
+}
+
+/* ---------- kode HP: disimpan di tiga tempat agar tidak mudah hilang ---------- */
+var HP=null,POLA_HP=/^[A-Za-z0-9]{8,40}$/;
+function bacaCookie(n){ var m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)')); return m?decodeURIComponent(m[1]):''; }
+function tulisCookie(n,v){ try{ document.cookie=n+'='+encodeURIComponent(v)+'; max-age=34560000; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':''); }catch(e){} }
+function idb(tulis,nilai){
+  return new Promise(function(res){
+    try{
+      var q=indexedDB.open('absensiWajah',1);
+      q.onupgradeneeded=function(){ q.result.createObjectStore('k'); };
+      q.onerror=function(){ res(''); };
+      q.onsuccess=function(){
+        try{
+          var tx=q.result.transaction('k',tulis?'readwrite':'readonly'),st=tx.objectStore('k');
+          if(tulis){ st.put(nilai,'hp'); tx.oncomplete=function(){ res(nilai); }; tx.onerror=function(){ res(''); }; }
+          else { var b=st.get('hp'); b.onsuccess=function(){ res(b.result||''); }; b.onerror=function(){ res(''); }; }
+        }catch(e){ res(''); }
+      };
+    }catch(e){ res(''); }
+  });
+}
+async function siapkanPerangkat(){
+  if(HP) return HP;
+  var dariIdb='';
+  try{ dariIdb=await Promise.race([idb(false),jeda(1500).then(function(){return '';})]); }catch(e){}
+  var id=[lsGet('absen.perangkat'),bacaCookie('absen_hp'),dariIdb].filter(function(x){return POLA_HP.test(x||'');})[0];
+  if(!id){
+    var huruf='abcdefghijkmnpqrstuvwxyz23456789',acak=new Uint32Array(20),i; id='';
+    crypto.getRandomValues(acak); for(i=0;i<20;i++) id+=huruf.charAt(acak[i]%huruf.length);
+  }
+  HP=id; lsSet('absen.perangkat',id); tulisCookie('absen_hp',id); idb(true,id);
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  return id;
+}
+function perangkat(){ return HP||''; }
+
+/* ---------- mesin wajah ---------- */
+var mesin=null;
+function skrip(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.async=true;s.onload=function(){res();};s.onerror=function(){s.remove();rej(new Error('SKRIP'));};document.head.appendChild(s);});}
+function muatMesin(){
+  if(mesin) return mesin;
+  mesin=(async function(){
+    if(!window.faceapi) await skrip(LIB);
+    var f=window.faceapi;
+    if(f.tf&&f.tf.ready) await f.tf.ready();
+    await Promise.all([f.nets.tinyFaceDetector.loadFromUri(MODEL),f.nets.faceLandmark68Net.loadFromUri(MODEL),f.nets.faceRecognitionNet.loadFromUri(MODEL)]);
+  })().catch(function(e){ mesin=null; if(window.console) console.error(e); throw new Error('MESIN'); });
+  return mesin;
+}
+function bulat(d){var o=[],i;for(i=0;i<d.length;i++)o.push(Math.round(d[i]*10000)/10000);return o;}
+function jarakKlien(a,b){var s=0,i,d;for(i=0;i<128;i++){d=a[i]-b[i];s+=d*d;}return Math.sqrt(s);}
+async function fileKeKanvas(file){
+  var src=null,url=null;
+  try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }catch(e){
+    url=URL.createObjectURL(file);
+    src=await new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im);};im.onerror=function(){rej(new Error('FOTO'));};im.src=url;});
+  }
+  var w=src.width||src.naturalWidth,t=src.height||src.naturalHeight,k=Math.min(1,1280/Math.max(w,t)),c=document.createElement('canvas');
+  c.width=Math.round(w*k); c.height=Math.round(t*k);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height);
+  if(src.close) src.close(); if(url) URL.revokeObjectURL(url);
+  return c;
+}
+function opsiDeteksi(uk){ return new window.faceapi.TinyFaceDetectorOptions({inputSize:uk,scoreThreshold:0.5}); }
+function deteksiTitik(src,uk){ return window.faceapi.detectSingleFace(src,opsiDeteksi(uk)).withFaceLandmarks(); }
+function deteksiPenuh(src,uk){ return window.faceapi.detectSingleFace(src,opsiDeteksi(uk)).withFaceLandmarks().withFaceDescriptor(); }
+
+/* ---------- cahaya: ukur terang dan cerahkan gambar gelap atau wajah yang membelakangi cahaya ---------- */
+var KANVAS=null,KECIL=null;
+function bingkai(video){
+  var w=video.videoWidth,t=video.videoHeight,k=Math.min(1,640/Math.max(w,t)),cw=Math.round(w*k),ch=Math.round(t*k);
+  var c=KANVAS||(KANVAS=document.createElement('canvas'));
+  if(c.width!==cw) c.width=cw; if(c.height!==ch) c.height=ch;
+  c.getContext('2d',{willReadFrequently:true}).drawImage(video,0,0,cw,ch);
+  return c;
+}
+function bagianWajah(b){ return {x:b.x+b.width*0.2,y:b.y+b.height*0.25,width:b.width*0.6,height:b.height*0.55}; }
+function terang(c,kotak){
+  var k=KECIL||(KECIL=document.createElement('canvas')); k.width=24; k.height=24;
+  var x=k.getContext('2d',{willReadFrequently:true});
+  if(kotak){
+    var sx=Math.max(0,kotak.x),sy=Math.max(0,kotak.y),sw=Math.min(c.width-sx,kotak.width),sh=Math.min(c.height-sy,kotak.height);
+    if(sw<4||sh<4) return 128;
+    x.drawImage(c,sx,sy,sw,sh,0,0,24,24);
+  } else x.drawImage(c,0,0,24,24);
+  var d=x.getImageData(0,0,24,24).data,s=0,i;
+  for(i=0;i<d.length;i+=4) s+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];
+  return s/576;
+}
+function koreksi(c,rata){
+  var g=Math.log(0.5)/Math.log(Math.max(rata,6)/255); g=Math.max(0.35,Math.min(1,g));
+  if(g>0.92) return false;
+  var lut=new Uint8ClampedArray(256),i; for(i=0;i<256;i++) lut[i]=Math.round(255*Math.pow(i/255,g));
+  var x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height),d=im.data;
+  for(i=0;i<d.length;i+=4){ d[i]=lut[d[i]]; d[i+1]=lut[d[i+1]]; d[i+2]=lut[d[i+2]]; }
+  x.putImageData(im,0,0);
+  return true;
+}
+async function olahKanvas(c,uk){
+  var tb=terang(c,null),dikoreksi=false;
+  if(tb<75) dikoreksi=koreksi(c,tb);
+  var r=await deteksiTitik(c,uk);
+  if(r&&!dikoreksi){
+    var tw=terang(c,bagianWajah(r.detection.box));
+    if(tw<85&&koreksi(c,tw)){ dikoreksi=true; r=(await deteksiTitik(c,uk))||r; }
+  }
+  return {c:c,r:r,tb:tb};
+}
+
+/* ---------- mutu wajah ---------- */
+function titikRata(p,a,b){ var x=0,y=0,i; for(i=a;i<=b;i++){x+=p[i].x;y+=p[i].y;} return {x:x/(b-a+1),y:y/(b-a+1)}; }
+/** yaw: posisi ujung hidung di antara kedua mata (0 = lurus); roll: kemiringan garis mata dalam derajat. */
+function arahWajah(r){
+  var p=r.landmarks.positions,ki=titikRata(p,36,41),ka=titikRata(p,42,47),jarak=Math.max(1,ka.x-ki.x);
+  return {yaw:(p[30].x-ki.x)/jarak-0.5,roll:Math.atan2(ka.y-ki.y,ka.x-ki.x)*180/Math.PI};
+}
+var SYARAT={daftar:{min:0.22,skor:0.7,yaw:0.1,roll:10},absen:{min:0.18,skor:0.6,yaw:0.12,roll:14},terus:{min:0.13,skor:0.55,yaw:0.2,roll:18}};
+var TENGOK=0.18;   // perubahan arah hidung yang dianggap menengok (sekitar 25-30 derajat)
+function nilaiMutu(r,c,sy,tb){
+  var b=r.detection.box,a=arahWajah(r),tw=terang(c,bagianWajah(b));
+  if(b.width<c.width*sy.min) return {ok:false,pesan:'Dekatkan wajah ke kamera'};
+  if(tw<45) return {ok:false,pesan:tb>140?'Cahaya di belakang terlalu terang. Balik badan menghadap jendela atau lampu':'Wajah terlalu gelap. Cari tempat yang lebih terang'};
+  if(tw>228) return {ok:false,pesan:'Wajah terlalu silau. Hindari cahaya langsung ke wajah'};
+  if(Math.abs(a.roll)>sy.roll) return {ok:false,pesan:'Tegakkan kepala, jangan dimiringkan'};
+  if(Math.abs(a.yaw)>sy.yaw) return {ok:false,pesan:'Hadapkan wajah lurus ke kamera'};
+  if(r.detection.score<sy.skor) return {ok:false,pesan:'Wajah kurang jelas. Tahan HP tetap diam'};
+  return {ok:true};
+}
+/** Buang pola yang jauh dari pola lainnya (mis. sempat berkedip atau bergerak). */
+function saringSampel(A){
+  var hasil=A.filter(function(a,i){
+    var j=[]; A.forEach(function(b,k){ if(k!==i) j.push(jarakKlien(a,b)); });
+    j.sort(function(x,y){return x-y;});
+    return j[Math.floor(j.length/2)]<=0.4;
+  });
+  for(var i=0;i<hasil.length;i++) for(var k=i+1;k<hasil.length;k++) if(jarakKlien(hasil[i],hasil[k])>0.55) return [];
+  return hasil;
+}
+
+/* ---------- lokasi ---------- */
+/**
+ * Membaca GPS berkali-kali (sampai 15 detik), lalu merata-rata bacaan yang paling tepat.
+ * Bacaan pertama HP sering masih kasar (dari jaringan); GPS membaik setelah beberapa detik.
+ */
+function ambilLokasi(info){
+  return new Promise(function(res,rej){
+    if(!navigator.geolocation) return rej(new Error('LOKASI_GAGAL'));
+    var bacaan=[],selesai=false,awal=Date.now(),id=null,t1,t2,tAkhir=null;
+    function terbaik(){ return bacaan.reduce(function(m,x){return !m||x.akurasi<m.akurasi?x:m;},null); }
+    function gabung(){
+      var b=terbaik(); if(!b) return null;
+      var sw=0,lat=0,lng=0,pakai=bacaan.filter(function(x){return x.akurasi<=Math.max(b.akurasi*1.5,b.akurasi+5);});
+      pakai.forEach(function(x){ var w=1/Math.pow(Math.max(x.akurasi,1),2); sw+=w; lat+=x.lat*w; lng+=x.lng*w; });
+      return {lat:lat/sw,lng:lng/sw,akurasi:b.akurasi,n:pakai.length};
+    }
+    function berhenti(){ selesai=true; if(id!=null) navigator.geolocation.clearWatch(id); clearTimeout(t1); clearTimeout(t2); clearTimeout(tAkhir); }
+    function akhir(){ if(selesai) return; berhenti(); var g2=gabung(); if(g2) res(g2); else rej(new Error('LOKASI_GAGAL')); }
+    id=navigator.geolocation.watchPosition(function(p){
+      if(selesai) return;
+      var r={lat:p.coords.latitude,lng:p.coords.longitude,akurasi:Math.round(p.coords.accuracy)},b=terbaik();
+      bacaan.push(r); if(bacaan.length>25) bacaan.shift();
+      if(info&&(!b||r.akurasi<b.akurasi)) info(r.akurasi);
+      var tb=terbaik();
+      if(!tAkhir&&((tb.akurasi<=10&&bacaan.length>=2)||(tb.akurasi<=20&&bacaan.length>=4))) tAkhir=setTimeout(akhir,Math.max(0,3000-(Date.now()-awal)));
+    },function(e){ if(e&&e.code===1&&!selesai){ berhenti(); rej(new Error('LOKASI_TOLAK')); } },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+    t1=setTimeout(function(){ if(bacaan.length) akhir(); },15000);
+    t2=setTimeout(akhir,30000);
+  });
+}
+function jarakMeter(a,b){
+  var R=6371000,r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r;
+  var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));
+}
+/** Pemeriksaan lokasi di HP (server tetap memeriksa ulang). */
+function cekLokasiLokal(lok,L){
+  if(!(lok.akurasi<=(L.maksAkurasi||100))) return {ok:false,pesan:'Ketepatan GPS HP masih kasar (sekitar '+lok.akurasi+' m). Nyalakan Lokasi dengan akurasi tinggi, pindah ke dekat jendela atau tempat terbuka, lalu coba lagi.'};
+  var tol=Math.min(lok.akurasi,L.toleransi||0),dekat=null;
+  (L.titik||[]).forEach(function(t){ var d=jarakMeter(lok,t),lebih=d-t.radius; if(!dekat||lebih<dekat.lebih) dekat={t:t,d:d,lebih:lebih}; });
+  if(!dekat) return {ok:true,teks:''};
+  if(dekat.d<=dekat.t.radius+tol) return {ok:true,teks:dekat.t.nama+', '+Math.round(dekat.d)+' m'};
+  return {ok:false,pesan:'HP terbaca sekitar '+teksJarak(dekat.d)+' dari '+dekat.t.nama+' (ketepatan GPS sekitar '+lok.akurasi+' m). Batas absen '+dekat.t.radius+' m'+(tol?' ditambah toleransi '+Math.round(tol)+' m':'')+'.'};
+}
+var PESAN_LOKASI={LOKASI_TOLAK:'Izin lokasi ditolak. Izinkan akses lokasi untuk halaman ini di pengaturan peramban, lalu coba lagi.',LOKASI_GAGAL:'Lokasi HP tidak bisa dibaca. Nyalakan Lokasi/GPS di HP (dan Lokasi Akurat/Presisi), lalu coba lagi.'};
+
+/**
+ * Kamera wajah.
+ * opsi.judul  : judul layar
+ * opsi.mode   : 'daftar' (pendaftaran, syarat mutu ketat) | 'absen' | 'biasa'
+ * opsi.n      : jumlah pola wajah (mode daftar/biasa)
+ * opsi.gerak  : uji gerak kepala; hasilnya 2 pola (sebelum dan sesudah menengok)
+ * opsi.foto   : boleh beralih ke foto bila kamera langsung bermasalah
+ * opsi.lewati : tampilkan tombol Lewati (ditolak dengan Error('LEWATI'))
+ * opsi.terus  : async function(pola) -> {ok, teks, ulang}; kamera terus memindai sampai Selesai
+ * opsi.balik  : tampilkan tombol ganti kamera depan/belakang (pilihan diingat di HP ini)
+ * Ditolak dengan Error('BATAL'), Error('KAMERA') atau Error('MESIN').
+ */
+function kamera(opsi){
+  return new Promise(function(resolve,reject){
+    var ov=$('#kamera'),video=$('#kamVideo'),stat=$('#kamStatus'),langkah=$('#kamLangkah'),oval=$('#kamOval'),file=$('#kamFile'),log=$('#kamLog');
+    var mode=opsi.terus?'terus':(opsi.mode||'biasa'),sy=SYARAT[mode==='daftar'?'daftar':mode==='terus'?'terus':'absen'];
+    var stream=null,hidup=true,hasil=[],modeFoto=false,n=opsi.n||1,sibuk=false,terakhir=null,waktuTerakhir=0,tHasil=null;
+    var arah=opsi.balik&&lsGet('absen.kamera')==='environment'?'environment':'user';
+    function status(t,jenis){stat.textContent=t||'';stat.className='progress'+(jenis?' '+jenis:'');}
+    function petunjuk(t){langkah.textContent=t||'';}
+    function tandai(ok){oval.className='oval'+(ok?' siap':'');}
+    function tampilHasil(t,ok){ clearTimeout(tHasil); langkah.textContent=t; langkah.className='kamlangkah '+(ok?'ok':'err'); tHasil=setTimeout(function(){ if(hidup){ langkah.className='kamlangkah'; petunjuk('Arahkan kamera ke wajah berikutnya'); } },2600); }
+    function matikan(){ if(stream) stream.getTracks().forEach(function(t){t.stop();}); stream=null; try{video.srcObject=null;}catch(e){} }
+    function keFoto(pesan){ modeFoto=true; matikan(); petunjuk(''); $('#kamView').hidden=true; $('#kamGanti').hidden=true; $('#kamCadangan').hidden=false; status(pesan); }
+    function tutup(){ hidup=false; clearTimeout(tHasil); matikan(); ov.hidden=true; petunjuk(''); langkah.className='kamlangkah'; tandai(false); file.onchange=null; ['#kamBatal','#kamGanti','#kamLewati','#kamBalik'].forEach(function(s){$(s).onclick=null;}); }
+    async function nyalakan(){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:arah,width:{ideal:640},height:{ideal:480}},audio:false});
+      if(!hidup){ matikan(); return; }
+      video.classList.toggle('belakang',arah==='environment');
+      video.srcObject=stream; await video.play();
+    }
+    function selesai(){ tutup(); resolve(hasil); }
+    function gagal(kode){ tutup(); reject(new Error(kode)); }
+    async function kirim(d){
+      sibuk=true; status('Mencocokkan wajah');
+      var r; try{ r=await opsi.terus(d); }catch(e){ r={ok:false,teks:'Gangguan jaringan. Coba lagi.'}; }
+      sibuk=false; if(!hidup) return;
+      status(r.teks,r.ok?'ok':'err');
+      if(r.ok){ log.insertBefore(h('li',null,r.teks),log.firstChild); hasil.push(r); }
+      if(r.ulang) terakhir=null;
+      if(opsi.kios&&r.teks){ tampilHasil(r.judul||r.teks,r.ok); bunyi(r.ok); }
+    }
+    $('#kamJudul').textContent=opsi.judul;
+    $('#kamCadangan').hidden=true; $('#kamView').hidden=false; $('#kamGanti').hidden=!opsi.foto; $('#kamLewati').hidden=!opsi.lewati; $('#kamBalik').hidden=!opsi.balik;
+    log.textContent=''; log.hidden=!opsi.terus; petunjuk(''); tandai(false);
+    $('#kamBatal').textContent=opsi.terus?'Selesai':'Batal';
+    ov.hidden=false; status('Menyiapkan kamera');
+    $('#kamBatal').onclick=function(){ if(opsi.terus) selesai(); else gagal('BATAL'); };
+    $('#kamLewati').onclick=function(){ gagal('LEWATI'); };
+    $('#kamGanti').onclick=function(){ keFoto('Ambil foto wajah yang terlihat jelas dari depan, di tempat terang.'); };
+    $('#kamBalik').onclick=async function(){
+      if(modeFoto) return;
+      arah=arah==='user'?'environment':'user'; lsSet('absen.kamera',arah); matikan(); status('Mengganti kamera');
+      try{ await nyalakan(); status(''); }catch(e){ arah=arah==='user'?'environment':'user'; lsSet('absen.kamera',arah); try{ await nyalakan(); }catch(e2){} status('Kamera lain tidak tersedia di perangkat ini.','err'); }
+    };
+    file.onchange=async function(e){
+      var fl=e.target.files&&e.target.files[0]; e.target.value=''; if(!fl||!hidup||sibuk) return;
+      try{
+        status('Memeriksa foto'); await muatMesin();
+        var c=await fileKeKanvas(fl),uk=[416,320,608,224,160],o=null,i;
+        for(i=0;i<uk.length&&!(o&&o.r);i++) o=await olahKanvas(c,uk[i]);
+        if(!hidup) return;
+        var r=o&&o.r;
+        if(!r||r.detection.box.width<c.width*0.12){ status('Wajah tidak terlihat jelas di foto. Ambil foto lagi dari dekat, di tempat terang.','err'); return; }
+        var p=await deteksiPenuh(c,uk[Math.max(0,i-1)]);
+        if(!p){ status('Wajah tidak terbaca di foto. Ambil foto lagi.','err'); return; }
+        if(opsi.terus){ await kirim(bulat(p.descriptor)); return; }
+        hasil=[bulat(p.descriptor)]; selesai();
+      }catch(err){ if(hidup) status(err&&err.message==='MESIN'?'Mesin wajah gagal dimuat. Periksa internet lalu coba lagi.':'Foto tidak bisa dibaca. Coba ambil lagi.','err'); }
+    };
+    (async function(){
+      var kameraOk=true;
+      try{
+        if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia) throw new Error('TANPA_KAMERA');
+        await nyalakan();
+      }catch(e){ kameraOk=false; }
+      if(!hidup) return;
+      if(!kameraOk&&!modeFoto){
+        if(!opsi.foto){ gagal('KAMERA'); return; }
+        keFoto('Kamera langsung tidak bisa dibuka di peramban ini. Izinkan akses kamera lalu coba lagi, atau ambil foto wajah.');
+      }
+      else if(!modeFoto) status('Memuat mesin wajah. Pertama kali perlu mengunduh sekitar 7 MB.');
+      try{ await muatMesin(); }catch(e){ if(!hidup) return; if(!opsi.foto){ gagal('MESIN'); return; } status('Mesin wajah gagal dimuat. Periksa internet, tutup, lalu coba lagi.','err'); return; }
+      if(!hidup||modeFoto) return;
+
+      var uk=[320,416,224,160],putar=0,beruntun=0,awal=Date.now(),tahap='depan',d0=null,yaw0=0,tTahap=0;
+      status(''); petunjuk(opsi.terus?'Arahkan kamera ke wajah anggota':'Hadap lurus ke kamera');
+      while(hidup&&!modeFoto){
+        var o=null;
+        try{ if(video.videoWidth) o=await olahKanvas(bingkai(video),uk[putar%uk.length]); }catch(e){}
+        if(!hidup||modeFoto) break;
+        var r=o&&o.r;
+
+        /* uji gerak: menunggu wajah menengok ke samping */
+        if(opsi.gerak&&tahap==='tengok'){
+          if(r&&Math.abs(arahWajah(r).yaw-yaw0)>=TENGOK){ tahap='kembali'; petunjuk('Sekarang hadap lurus lagi ke kamera'); status('Bagus','ok'); beruntun=0; await jeda(150); continue; }
+          if(Date.now()-tTahap>20000){ tahap='depan'; d0=null; petunjuk('Hadap lurus ke kamera'); status('Gerakan kepala belum terlihat. Ulangi: hadap lurus, lalu tengok pelan ke kiri atau kanan.','err'); }
+          else status(r?'':'Tengok sedikit saja, wajah harus tetap terlihat kamera');
+          await jeda(60); continue;
+        }
+
+        if(!r){
+          beruntun=0; putar++; tandai(false);
+          if(!opsi.terus||Date.now()-waktuTerakhir>3500) status(Date.now()-awal>12000?'Wajah belum terlihat. Cari tempat yang lebih terang dan lepas masker.':(opsi.terus?'':'Hadapkan wajah ke kamera'));
+          await jeda(100); continue;
+        }
+        var q=nilaiMutu(r,o.c,sy,o.tb); tandai(q.ok);
+        if(!q.ok){ beruntun=0; if(!opsi.terus||Date.now()-waktuTerakhir>3500) status(q.pesan); await jeda(100); continue; }
+        if(++beruntun<2){ await jeda(60); continue; }
+        beruntun=0;
+
+        var p=null;
+        try{ p=await deteksiPenuh(o.c,uk[putar%uk.length]); }catch(e){}
+        if(!hidup||modeFoto) break;
+        if(!p) continue;
+        var d=bulat(p.descriptor);
+
+        if(opsi.terus){
+          if(terakhir&&jarakKlien(d,terakhir)<0.4&&Date.now()-waktuTerakhir<6000){ awal=Date.now(); continue; }
+          terakhir=d; waktuTerakhir=Date.now(); await kirim(d); if(!hidup) break;
+          await jeda(1500); if(hidup&&!sibuk){ status('Arahkan kamera ke wajah anggota berikutnya'); } awal=Date.now();
+          continue;
+        }
+        if(opsi.gerak){
+          if(tahap==='depan'){ d0=d; yaw0=arahWajah(p).yaw; tahap='tengok'; tTahap=Date.now(); tandai(false); petunjuk('Tengok pelan ke kiri atau ke kanan'); status(''); continue; }
+          if(jarakKlien(d0,d)>0.5){ tahap='depan'; d0=null; petunjuk('Hadap lurus ke kamera'); status('Wajah berganti. Ulangi dengan satu wajah saja di depan kamera.','err'); continue; }
+          hasil=[d0,d]; selesai(); return;
+        }
+        hasil.push(d);
+        if(hasil.length>=n){
+          if(n>=3){
+            var bersih=saringSampel(hasil);
+            if(bersih.length<3){ hasil=[]; status('Hasil pindai kurang konsisten. Pegang HP diam dan pastikan cahaya merata. Mengulang.','err'); await jeda(1200); continue; }
+            hasil=bersih;
+          }
+          selesai(); return;
+        }
+        status('Bagus, tahan sebentar ('+hasil.length+' dari '+n+')','ok'); await jeda(300);
+      }
+    })();
+  });
+}
+
+/* =====================================================================
+   PENDIDIK
+   ===================================================================== */
+function keluarLokal(pesan){
+  T.token=null; lsSet('absen.token',null); lsSet('absen.peran',null); T.d=null; T.sesi=null; clearInterval(O.timer);
+  $('#masukPesan').textContent=pesan||''; $('#inSandi').value='';
+  tutupLayarKode();
+  layar('layarMasuk');
+}
+async function mulaiGuru(){
+  T.token=lsGet('absen.token');
+  var peran=lsGet('absen.peran');
+  if(T.token&&!peran){ try{ var sp=await api('siapa',T.token); peran=sp&&sp.peran; if(peran) lsSet('absen.peran',peran); }catch(e){ if(sesiHabis(e)) T.token=null; } }
+  if(T.token&&peran==='operator'){ try{ await mulaiOperator(); return; }catch(e){ if(!sesiHabis(e)) $('#masukPesan').textContent='Server belum bisa dijangkau. Periksa internet lalu muat ulang.'; } }
+  else if(T.token){ try{ await muatDasbor(); layar('layarGuru'); tab('dasbor'); return; }catch(e){ if(!sesiHabis(e)){ $('#masukPesan').textContent='Server belum bisa dijangkau. Periksa internet lalu muat ulang.'; } } }
+  T.token=null; layar('layarMasuk');
+}
+$('#formMasuk').addEventListener('submit',function(e){
+  e.preventDefault();
+  var btn=$('#btnMasuk'),pesan=$('#masukPesan'); if(btn.disabled) return;
+  btn.disabled=true; pesan.textContent=''; btn.textContent='Memeriksa';
+  api('masuk',$('#inUser').value,$('#inSandi').value).then(async function(r){
+    if(!r||!r.ok){ pesan.textContent=(r&&r.pesan)||'Tidak bisa masuk.'; return; }
+    T.token=r.token; lsSet('absen.token',r.token); lsSet('absen.peran',r.peran||'pendidik'); $('#inSandi').value='';
+    if(r.peran==='operator'){ await mulaiOperator(); return; }
+    await muatDasbor(); layar('layarGuru'); tab('dasbor');
+  }).catch(function(){ pesan.textContent='Server belum bisa dijangkau. Periksa internet lalu coba lagi.'; })
+    .then(function(){ btn.disabled=false; btn.textContent='Masuk'; });
+});
+
+function tab(nama){
+  T.tab=nama;
+  ['dasbor','sesi','anggota','rekap','akun'].forEach(function(v){ $('#v-'+v).hidden=v!==nama; });
+  var aktif=nama==='sesi'?T.asal:nama;
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){ if(b.getAttribute('data-tab')===aktif) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  window.scrollTo(0,0);
+  if(nama==='dasbor') renderDasbor();
+  else if(nama==='anggota') muatAnggota();
+  else if(nama==='rekap') muatRekap();
+  else if(nama==='akun') renderAkun();
+}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){
+  b.addEventListener('click',function(){ var n=b.getAttribute('data-tab'); if(n==='dasbor') kerja(null,async function(){ tab('dasbor'); await muatDasbor(); renderDasbor(); }); else tab(n); });
+});
+
+/* ---------- dasbor ---------- */
+async function muatDasbor(){ var r=await g('dasbor'); if(r&&r.ok) T.d=r; return r; }
+function pilihanKelas(){ return T.d.kelas.map(function(k){return {nilai:k.id,nama:k.nama+' ('+k.jumlah+')'};}); }
+function keamanan(){ return (T.d&&T.d.keamanan)||{gerak:true,kunciHp:'tetap',bukti:'gps_kode',toleransi:20}; }
+function renderDasbor(){
+  var d=T.d; if(!d) return;
+  $('#chipTgl').textContent=tglPanjang(d.hariIni);
+  $('#dNama').textContent=d.pendidik; $('#dSekolah').textContent=d.sekolah; $('#dSekolah').hidden=!d.sekolah;
+  var sel=$('#dKelas'),lama=sel.value;
+  isiPilihan(sel,d.kelas.length?pilihanKelas():[{nilai:'',nama:'Belum ada kelas'}],lama);
+  $('#dBuka').disabled=!d.kelas.length;
+  var ag=$('#dAbsenGuru'); ag.textContent='';
+  if(!d.sesi.length) ag.appendChild(h('li',{class:'empty'},'Belum ada pertemuan hari ini. Buka pertemuan, lalu catat kehadiran Anda di sini.'));
+  d.sesi.forEach(function(s){
+    var kanan=s.guru==='H'
+      ? h('span',{class:'tag H'},'Hadir '+s.guruJam)
+      : h('div',{class:'actions'},h('button',{type:'button',class:'btn small primary',onclick:function(e){absenGuru(s.kode,true,e.currentTarget);}},'Absen wajah'),
+          h('button',{type:'button',class:'btn small',onclick:function(e){absenGuru(s.kode,false,e.currentTarget);}},'Tanpa wajah'));
+    ag.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),h('span',{class:'meta'},s.guru==='H'?'Tercatat lewat '+(VIA[s.guruVia]||'manual'):'Anda belum absen')),kanan));
+  });
+  var jd=$('#dJadwal'); jd.textContent='';
+  $('#dJadwalKartu').hidden=!(d.jadwalHariIni||[]).length;
+  (d.jadwalHariIni||[]).forEach(function(j){
+    var ket={nanti:'Dibuka otomatis pukul '+mundur(j.mulai,d.bukaLebihAwal),berlangsung:'Sedang berlangsung',selesai:'Selesai',libur:'Diliburkan hari ini',terlewat:'Lewat, tidak ada pertemuan'}[j.status];
+    var aksi=null;
+    if(j.kode) aksi=h('button',{type:'button',class:'btn small',onclick:function(){bukaSesi(j.kode,'dasbor');}},'Kelola');
+    else if(j.status==='nanti') aksi=h('button',{type:'button',class:'btn small',onclick:function(e){ libur(j,false,e.currentTarget); }},'Liburkan');
+    else if(j.status==='libur'&&!lewat(j.selesai)) aksi=h('button',{type:'button',class:'btn small',onclick:function(e){ libur(j,true,e.currentTarget); }},'Batalkan libur');
+    jd.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},j.kelas+' · '+j.mulai+'–'+j.selesai),h('span',{class:'meta'},ket)),
+      h('div',{class:'actions'},j.status==='berlangsung'?h('span',{class:'chip ok'},'Dibuka'):null,aksi)));
+  });
+  $('#dJadwalInfo').textContent=(d.jadwalHariIni||[]).length?'Absensi terjadwal dibuka '+d.bukaLebihAwal+' menit sebelum jam mulai dan ditutup pada jam selesai. Liburkan bila hari ini tidak ada kelas.':'';
+  var ul=$('#dSesi'); ul.textContent='';
+  if(!d.sesi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada pertemuan yang dibuka hari ini.'));
+  d.sesi.forEach(function(s){
+    ul.appendChild(h('li',null,
+      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.hadir+' dari '+s.total+' hadir'+(s.sumber==='jadwal'?' · terjadwal':''))),
+      h('div',{class:'actions'},h('span',{class:'chip '+(s.buka?'ok':'off')},s.buka?'Dibuka':(s.status==='buka'?'Selesai':'Ditutup')),
+        h('button',{type:'button',class:'btn small',onclick:function(){bukaSesi(s.kode,'dasbor');}},'Kelola'))));
+  });
+}
+function mundur(jam,menit){ var p=jam.split('.'),t=Number(p[0])*60+Number(p[1])-menit; if(t<0) t=0; return ('0'+Math.floor(t/60)).slice(-2)+'.'+('0'+(t%60)).slice(-2); }
+function lewat(jam){ var n=new Date(),p=jam.split('.'); return n.getHours()*60+n.getMinutes()>Number(p[0])*60+Number(p[1]); }
+async function libur(j,batal,btn){
+  if(!batal&&!window.confirm('Liburkan '+j.kelas+' pukul '+j.mulai+' hari ini? Absensi tidak akan dibuka otomatis.')) return;
+  await kerja(btn,async function(){ var r=await g('liburkan',j.kelasId,T.d.hariIni,j.mulai,batal); if(!hasilOk(r)) return; toast(batal?'Libur dibatalkan.':'Jadwal hari ini diliburkan.'); await muatDasbor(); renderDasbor(); });
+}
+$('#dBuka').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var id=$('#dKelas').value; if(!id) return;
+  var r=await g('bukaPertemuan',id); if(!hasilOk(r)) return;
+  if(r.lama) toast('Pertemuan kelas ini sudah dibuka hari ini.');
+  await bukaSesi(r.kode,'dasbor'); muatDasbor();
+}); });
+$('#dSegar').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){ await muatDasbor(); renderDasbor(); }); });
+
+async function absenGuru(kode,denganWajah,btn){
+  await kerja(btn,async function(){
+    var sampel=null,lok=null;
+    if(denganWajah){
+      if(T.d.lokasi&&T.d.lokasi.length&&keamanan().bukti!=='kode'){ toast('Mencari sinyal GPS, tunggu sebentar.'); try{ lok=await ambilLokasi(); }catch(err){ toast(PESAN_LOKASI[err.message]||PESAN_LOKASI.LOKASI_GAGAL); return; } }
+      var punya=T.sesi&&T.tab==='sesi'?T.sesi.punyaWajahPendidik:T.d.punyaWajahPendidik;
+      sampel=await kamera({mode:punya?'biasa':'daftar',n:punya?1:3,judul:punya?'Pindai wajah pendidik':'Daftarkan wajah pendidik',foto:true});
+    }
+    var r=await g('absenPendidik',kode,sampel,false,lok); if(!hasilOk(r)) return;
+    toast(r.via==='daftar'?'Wajah Anda didaftarkan dan kehadiran tercatat.':'Kehadiran Anda tercatat pukul '+r.jam+'.');
+    await segarkanSemua();
+  });
+}
+async function segarkanSemua(){
+  if(T.tab==='sesi'&&T.kode) await muatSesi();
+  await muatDasbor(); if(T.tab==='dasbor') renderDasbor();
+}
+
+/* ---------- detail pertemuan ---------- */
+async function bukaSesi(kode,asal){
+  T.kode=kode; T.asal=asal||'dasbor'; T.sesi=null; $('#sQr').hidden=true; $('#sQr').textContent=''; $('#sQrBtn').textContent='Tampilkan kode QR';
+  var r=await g('detailPertemuan',kode);
+  if(!hasilOk(r)) return;
+  T.sesi=r; tab('sesi'); renderSesi();
+}
+async function muatSesi(diam){
+  if(!T.kode) return;
+  try{ var r=await g('detailPertemuan',T.kode); if(r&&r.ok&&r.sesi.kode===T.kode){ T.sesi=r; if(T.tab==='sesi') renderSesi(); } }
+  catch(e){ if(!diam) throw e; }
+}
+function tautanAnggota(){ var d=T.sesi; return location.origin+location.pathname+(d.kodeKelas?'?k='+d.kodeKelas:'?p='+d.sesi.kode); }
+function teksBukti(d){
+  var L=d.lokasi||{},tempat=(L.tempat||[]).join(' atau ');
+  if(L.mode==='kode') return 'Anggota wajib mengetik kode kehadiran yang tampil di layar Anda. Tampilkan kode di proyektor atau layar besar selama absensi.';
+  if(!L.wajib) return 'Lokasi absen belum diatur, jadi tautan bisa dipakai dari mana saja. Atur di menu Akun.';
+  var dasar='Absen lewat tautan diterima dalam radius '+(L.titik&&L.titik.length===1?L.titik[0].radius:L.radius)+' m dari '+tempat+(L.toleransi?' (ditambah toleransi GPS sampai '+L.toleransi+' m)':'')+'.';
+  return L.mode==='gps_kode'?dasar+' Anggota yang GPS-nya meleset bisa memakai kode kehadiran: tampilkan kodenya di layar.':dasar;
+}
+function renderSesi(){
+  var d=T.sesi; if(!d) return; var s=d.sesi,kmn=d.keamanan||keamanan();
+  d.tautan=tautanAnggota();
+  $('#sJudul').textContent=s.kelas+', pertemuan ke-'+s.ke;
+  $('#sSub').textContent=tglPanjang(s.tanggal)+(s.jamMulai?' · pukul '+s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:''):'');
+  var chip=$('#sChip'); chip.textContent=s.buka?'Dibuka':(s.status==='buka'?(s.hariIni?'Lewat jam selesai':'Sudah lewat hari'):'Ditutup'); chip.className='chip '+(s.buka?'ok':'off');
+  $('#sBagi').hidden=!s.buka;
+  if(s.buka){
+    var inp=$('#sTautan'); if(inp.value!==d.tautan) inp.value=d.tautan;
+    $('#sLokasi').textContent=teksBukti(d);
+    $('#sKodeBtn').classList.toggle('primary',!!(d.lokasi&&d.lokasi.mode!=='gps'));
+    $('#sWa').href='https://wa.me/?text='+encodeURIComponent('Tautan absensi wajah kelas '+s.kelas+'. Simpan tautan ini dan buka setiap jam pelajaran dengan HP Anda sendiri, lalu pindai wajah Anda'+(d.lokasi&&d.lokasi.wajib?' di '+d.lokasi.tempat.join(' / '):'')+': '+d.tautan);
+  }
+  var tl=d.tolak||[],ut=$('#sTolakDaftar'); ut.textContent='';
+  $('#sTolak').hidden=!tl.length;
+  $('#sTolakInfo').textContent=tl.length?tl.length+' anggota':'';
+  tl.forEach(function(x){
+    var ket=x.alasan==='hp_baru'?ALASAN.hp_baru:x.alasan==='hp_lain'?ALASAN.hp_lain+x.ket+'. Kemungkinan titip absen.':ALASAN.hp_sesi+x.ket+'.';
+    ut.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},x.nama),h('span',{class:'meta'},x.jam+' · '+ket)),
+      x.alasan==='hp_baru'?h('button',{type:'button',class:'btn small primary',onclick:function(e){
+        if(!window.confirm('Izinkan HP baru untuk '+x.nama+' dan catat hadir? HP lama tidak bisa dipakai lagi oleh '+x.nama+'.')) return;
+        kerja(e.currentTarget,async function(){ var r=await g('izinkanHp',T.kode,x.id,x.hp); if(!hasilOk(r)) return; toast('HP baru '+x.nama+' diizinkan dan kehadirannya tercatat.'); await muatSesi(); });
+      }},'Izinkan HP baru'):h('span',{class:'tag S'},'Periksa')));
+  });
+  var gk=$('#sGuru'); gk.textContent='';
+  gk.appendChild(h('span',{class:'field'},'Absen pendidik'));
+  gk.appendChild(h('p',{class:'nm'},d.pendidik));
+  if(s.guru==='H') gk.appendChild(h('div',{class:'actions'},h('span',{class:'tag H'},'Hadir '+s.guruJam+' lewat '+(VIA[s.guruVia]||'manual')),
+    h('button',{type:'button',class:'btn small',onclick:function(e){ kerja(e.currentTarget,async function(){ var r=await g('absenPendidik',T.kode,null,true); if(hasilOk(r)) await segarkanSemua(); }); }},'Batalkan')));
+  else gk.appendChild(h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){absenGuru(T.kode,true,e.currentTarget);}},d.punyaWajahPendidik?'Absen dengan wajah':'Daftarkan wajah dan absen'),
+    h('button',{type:'button',class:'btn',onclick:function(e){absenGuru(T.kode,false,e.currentTarget);}},'Catat tanpa wajah')));
+
+  var n={H:0,S:0,I:0,A:0},total=d.anggota.length;
+  d.anggota.forEach(function(m){ if(n[m.status]!=null) n[m.status]++; });
+  var belum=total-n.H-n.S-n.I-n.A,rk=$('#sRingkas'); rk.textContent='';
+  rk.appendChild(h('div',{class:'bar',role:'img','aria-label':'Hadir '+n.H+', sakit '+n.S+', izin '+n.I+', alpa '+n.A+', belum '+belum},
+    ['H','S','I','A'].map(function(c){var sp=h('span',{class:'b'+c});sp.style.width=(total?n[c]/total*100:0)+'%';return sp;})));
+  rk.appendChild(h('div',{class:'tiles'},['H','S','I','A'].map(function(c){return h('div',{class:'tile t'+c},h('b',null,String(n[c])),h('span',null,ST[c]));}),h('div',{class:'tile'},h('b',null,String(belum)),h('span',null,'Belum'))));
+  var nw=d.anggota.filter(function(m){return m.wajah;}).length;
+  $('#sInfo').textContent=total+' anggota, '+nw+' sudah punya data wajah';
+  $('#sPindaiInfo').textContent=nw?'Untuk anggota yang tidak punya HP atau gagal absen sendiri. Arahkan kamera HP ini ke wajah anggota satu per satu; nama dikenali dan dicatat hadir otomatis. '+nw+' dari '+total+' anggota sudah terdaftar wajahnya.'
+    :'Belum ada wajah anggota yang terdaftar di kelas ini. Daftarkan dulu di menu Anggota.';
+  $('#sPindai').disabled=!nw;
+  var ol=$('#sDaftar'),frag=document.createDocumentFragment(); ol.textContent='';
+  if(!total) frag.appendChild(h('li',{class:'empty'},'Kelas ini belum punya anggota. Tambahkan di menu Anggota.'));
+  d.anggota.forEach(function(m,i){
+    var st=ST[m.status]?m.status:'';
+    frag.appendChild(h('li',{class:'row'+(st?' is-'+st:'')},h('span',{class:'no'},String(i+1)),
+      h('div',{class:'who'},h('span',{class:'nm'},m.nama),h('span',{class:'meta'},st?ST[st]+' '+m.jam+', '+(VIA[m.via]||'manual')+(m.lokasi?' · '+m.lokasi:''):'Belum absen'+(m.wajah?'':', wajah belum terdaftar'))),
+      h('div',{class:'seg',role:'group','aria-label':'Status '+m.nama},Object.keys(ST).map(function(c){return h('button',{type:'button',class:'st st-'+c,'aria-pressed':String(st===c),'aria-label':ST[c],'data-id':m.id,'data-st':c},c);}))));
+  });
+  ol.appendChild(frag);
+  $('#sTutup').textContent=s.status==='buka'?'Tutup pertemuan':'Buka lagi';
+  $('#sOtomatis').hidden=!(s.sumber==='jadwal'&&s.status==='buka');
+  $('#sOtomatis').textContent='Pertemuan terjadwal ini ditutup otomatis pukul '+s.jamSelesai+(d.alpaOtomatis?'; anggota yang belum absen ditandai Alpa.':'.');
+  $('#sTutup').hidden=s.status!=='buka'&&!s.hariIni;
+  $('#sAlpaLabel').hidden=s.status!=='buka';
+}
+$('#sDaftar').addEventListener('click',function(e){
+  var b=e.target.closest('.st'); if(!b||T.sibuk) return;
+  var id=b.getAttribute('data-id'),st=b.getAttribute('data-st'),m=T.sesi.anggota.filter(function(x){return x.id===id;})[0]; if(!m) return;
+  var baru=m.status===st?'':st;
+  kerja(null,async function(){ var r=await g('setStatus',T.kode,id,baru); if(hasilOk(r)) await muatSesi(); });
+});
+$('#sUbah').addEventListener('click',function(){
+  var s=T.sesi&&T.sesi.sesi; if(!s) return;
+  var ke=h('input',{id:'edKe',type:'number',min:'1',max:'99',inputmode:'numeric',value:String(s.ke)});
+  var tgl=h('input',{id:'edTgl',type:'date',value:s.tanggal});
+  var mulai=h('input',{id:'edMulai',type:'time',value:(s.jamMulai||'').replace('.',':')});
+  var selesai=h('input',{id:'edSelesai',type:'time',value:(s.jamSelesai||'').replace('.',':')});
+  bukaLembar('Ubah pertemuan',h('div',{class:'view'},
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edKe'},'Pertemuan ke'),ke),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edTgl'},'Tanggal'),tgl),
+    h('div',{class:'rowform'},h('label',{for:'edMulai'},'Jam mulai',mulai),h('label',{for:'edSelesai'},'Jam selesai',selesai)),
+    h('p',{class:'hint'},'Bila tanggal diubah ke hari lain, tautan anggota tidak bisa dipakai lagi. Kehadiran tetap bisa dicatat dari akun pendidik, lewat tombol H, S, I, A atau pindai wajah.'),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+      var r=await g('ubahPertemuan',T.kode,ke.value,tgl.value,mulai.value,selesai.value); if(!hasilOk(r)) return;
+      tutupLembar(); toast('Pertemuan diperbarui.'); T.rekap=null; await segarkanSemua();
+    }); }},'Simpan'))));
+});
+$('#sKembali').addEventListener('click',function(){ kerja(null,async function(){ var asal=T.asal; T.kode=null; T.sesi=null; tab(asal); if(asal==='dasbor'){ await muatDasbor(); renderDasbor(); } }); });
+function salinInput(inp){
+  var ok=function(){toast('Tautan disalin. Tempel di grup kelas.');};
+  function cadangan(){ inp.focus(); inp.select(); try{ if(document.execCommand('copy')) ok(); else toast('Tekan lama tautan untuk menyalin.'); }catch(e){ toast('Tekan lama tautan untuk menyalin.'); } }
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(ok,cadangan); else cadangan(); }catch(e){ cadangan(); }
+}
+$('#sSalin').addEventListener('click',function(){ salinInput($('#sTautan')); });
+$('#sQrBtn').addEventListener('click',function(e){
+  var kotak=$('#sQr'); if(!kotak.hidden){ kotak.hidden=true; e.currentTarget.textContent='Tampilkan kode QR'; return; }
+  var btn=e.currentTarget;
+  kerja(btn,async function(){
+    try{ if(!window.qrcode) await skrip(QRLIB); }catch(err){ toast('Kode QR gagal dimuat. Bagikan tautannya saja.'); return; }
+    var q=window.qrcode(0,'M'); q.addData($('#sTautan').value); q.make();
+    kotak.innerHTML=q.createSvgTag({cellSize:6,margin:4,scalable:true});
+    kotak.hidden=false; btn.textContent='Sembunyikan kode QR';
+  });
+});
+$('#sTutup').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var buka=T.sesi.sesi.status!=='buka';
+  var r=await g('aturPertemuan',T.kode,buka,!buka&&$('#sAlpa').checked); if(!hasilOk(r)) return;
+  toast(buka?'Pertemuan dibuka lagi.':'Pertemuan ditutup.'+(r.alpa?' '+r.alpa+' anggota ditandai Alpa.':''));
+  await segarkanSemua();
+}); });
+$('#sHapus').addEventListener('click',function(e){
+  if(!window.confirm('Hapus pertemuan ini beserta seluruh catatan kehadirannya?')) return;
+  kerja(e.currentTarget,async function(){ var r=await g('hapusPertemuan',T.kode); if(!hasilOk(r)) return; toast('Pertemuan dihapus.'); var asal=T.asal; T.kode=null; T.sesi=null; T.rekap=null; tab(asal); if(asal==='dasbor'){ await muatDasbor(); renderDasbor(); } });
+});
+$('#sPindai').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var kode=T.kode,kelas=T.sesi.sesi.kelas;
+  siapkanBunyi();
+  var hasil=await kamera({judul:'Pindai wajah anggota · '+kelas,foto:true,balik:true,kios:true,terus:async function(d){
+    var r=await g('absenWajahOperator',kode,[d]);
+    if(r&&r.ok) return {ok:true,judul:r.nama,teks:(r.sudah?'Sudah hadir: ':'Hadir: ')+r.nama+(r.jam?' · '+r.jam:'')+' ('+r.hadir+' dari '+r.total+')'};
+    return {ok:false,ulang:!!(r&&r.ramai),teks:(r&&r.pesan)||'Wajah tidak dikenali.'};
+  }});
+  if(hasil.length) toast(hasil.length+' wajah tercatat.');
+  await segarkanSemua();
+}); });
+setInterval(function(){ if(T.token&&T.tab==='sesi'&&T.sesi&&T.sesi.sesi.buka&&!document.hidden&&!T.sibuk&&$('#kamera').hidden&&$('#layarKode').hidden) muatSesi(true); },15000);
+
+/* ---------- layar kode kehadiran ---------- */
+var LK={timer:null,data:null,selisih:0,tampil:'',memuat:false,kunciLayar:null};
+async function muatKodeLayar(){
+  LK.memuat=true;
+  try{ var r=await g('kodeLayar',T.kode); if(r&&r.ok){ LK.data=r; LK.selisih=r.sekarang-Date.now(); } }catch(e){}
+  LK.memuat=false;
+}
+function gambarQrKode(angka){
+  var kotak=$('#lkQr');
+  if(!window.qrcode||!T.sesi){ kotak.textContent=''; return; }
+  var q=window.qrcode(0,'M'); q.addData(tautanAnggota()+'&c='+angka); q.make();
+  kotak.innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true});
+}
+function putarKode(){
+  var d=LK.data; if(!d) return;
+  var kini=Date.now()+LK.selisih,w=Math.floor(kini/1000/d.langkah),e=null,i;
+  for(i=0;i<d.kode.length;i++) if(d.kode[i][0]===w){ e=d.kode[i]; break; }
+  if((!e||w>=d.kode[d.kode.length-1][0]-3)&&!LK.memuat) muatKodeLayar();
+  if(!e) return;
+  $('#lkBar').style.width=((1-((kini/1000)%d.langkah)/d.langkah)*100)+'%';
+  if(e[1]!==LK.tampil){ LK.tampil=e[1]; $('#lkAngka').textContent=e[1]; gambarQrKode(e[1]); }
+}
+async function bukaLayarKode(){
+  var d=T.sesi; if(!d) return;
+  $('#lkKelas').textContent=d.sesi.kelas+' · Pertemuan ke-'+d.sesi.ke;
+  $('#lkAngka').textContent='····'; $('#lkQr').textContent=''; LK.tampil='';
+  $('#layarKode').hidden=false;
+  try{ if(navigator.wakeLock&&navigator.wakeLock.request) LK.kunciLayar=await navigator.wakeLock.request('screen'); }catch(e){}
+  if(!window.qrcode) skrip(QRLIB).then(function(){ if(LK.tampil) gambarQrKode(LK.tampil); }).catch(function(){});
+  await muatKodeLayar();
+  if(!LK.data){ toast('Kode belum bisa dimuat. Periksa internet.'); tutupLayarKode(); return; }
+  clearInterval(LK.timer); LK.timer=setInterval(putarKode,250); putarKode();
+}
+function tutupLayarKode(){
+  clearInterval(LK.timer); LK.timer=null; LK.data=null; LK.tampil='';
+  $('#layarKode').hidden=true;
+  try{ if(LK.kunciLayar) LK.kunciLayar.release(); }catch(e){}
+  LK.kunciLayar=null;
+}
+$('#sKodeBtn').addEventListener('click',function(e){ kerja(e.currentTarget,bukaLayarKode); });
+$('#lkTutup').addEventListener('click',tutupLayarKode);
+
+/* ---------- anggota ---------- */
+function kelasTerpilih(){ var id=$('#aKelas').value; return T.d.kelas.filter(function(k){return k.id===id;})[0]||null; }
+async function muatAnggota(){
+  var sel=$('#aKelas'),lama=sel.value||lsGet('absen.kelas')||'';
+  isiPilihan(sel,T.d.kelas.length?pilihanKelas():[{nilai:'',nama:'Belum ada kelas'}],lama);
+  $('#aUbahKelas').disabled=!T.d.kelas.length; $('#aJadwal').disabled=!T.d.kelas.length; $('#aTambah').disabled=!T.d.kelas.length;
+  T.anggota=[]; renderAnggota(true);
+  if(!sel.value) { renderAnggota(false); return; }
+  await kerja(null,async function(){ var id=sel.value,r=await g('daftarAnggota',id); if(r&&r.ok&&$('#aKelas').value===id){ T.anggota=r.anggota; renderAnggota(false); } });
+}
+function renderAnggota(memuat){
+  var ol=$('#aDaftar'),frag=document.createDocumentFragment(),tetap=keamanan().kunciHp==='tetap'; ol.textContent='';
+  $('#aInfo').textContent=T.anggota.length?T.anggota.filter(function(m){return m.wajah;}).length+' dari '+T.anggota.length+' punya data wajah, '+T.anggota.filter(function(m){return m.waOrtu;}).length+' punya WA orang tua':'';
+  if(memuat){ ol.appendChild(h('li',{class:'empty'},'Memuat anggota')); return; }
+  if(!T.anggota.length) frag.appendChild(h('li',{class:'empty'},T.d.kelas.length?'Belum ada anggota di kelas ini.':'Buat kelas dulu.'));
+  T.anggota.forEach(function(m,i){
+    frag.appendChild(h('li',{class:'row srow','data-id':m.id},h('span',{class:'no'},String(i+1)),
+      h('div',{class:'who'},h('span',{class:'nm'},m.nama),h('span',{class:'meta'},(m.nis?'NIS/NIM '+m.nis+' · ':'')+(m.wajah?'Wajah terdaftar':'Wajah belum terdaftar')+(tetap?(m.hp?' · HP terikat':' · HP belum terikat'):'')+(m.waOrtu?' · WA ortu ada':' · belum ada WA ortu'))),
+      m.wajah?h('button',{type:'button',class:'btn small','data-id':m.id},'Ubah')
+        :h('button',{type:'button',class:'btn small primary','data-id':m.id,'data-aksi':'daftar'},'Daftarkan wajah')));
+  });
+  ol.appendChild(frag);
+  var belum=T.anggota.filter(function(m){return !m.wajah;}).length;
+  $('#aBeruntun').disabled=memuat||!belum;
+  $('#aBeruntun').textContent=belum?'Daftarkan wajah berurutan ('+belum+' belum)':'Semua wajah sudah terdaftar';
+}
+/** Kirim pola wajah; bila mirip anggota lain, tanyakan dulu ke pendidik. Hasil {ulang:true} = pindai ulang. */
+async function simpanWajah(m,s){
+  var r=await g('daftarWajah',m.id,s);
+  if(r&&!r.ok&&r.mirip){
+    var tanya=r.pesan+'\n\nOK = tetap daftarkan sebagai '+m.nama+'.\nBatal = pindai ulang.';
+    if(!window.confirm(tanya)) return {ok:false,ulang:true};
+    r=await g('daftarWajah',m.id,s,true);
+  }
+  return r;
+}
+async function daftarkan(m,btn){
+  await kerja(btn,async function(){
+    var s=await kamera({mode:'daftar',n:5,judul:'Daftarkan wajah: '+m.nama,foto:true});
+    var r=await simpanWajah(m,s);
+    if(r&&r.ulang){ toast('Silakan pindai ulang wajah '+m.nama+'.'); return; }
+    if(!hasilOk(r)) return;
+    toast('Wajah '+m.nama+' terdaftar.'); await muatDasbor(); await muatAnggota();
+  });
+}
+$('#aBeruntun').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var antre=T.anggota.filter(function(m){return !m.wajah;}),ok=0,i=0;
+  while(i<antre.length){
+    var m=antre[i],s;
+    try{ s=await kamera({mode:'daftar',n:5,judul:'Daftarkan wajah '+(i+1)+' dari '+antre.length+': '+m.nama,foto:true,lewati:true}); }
+    catch(err){ if(err&&err.message==='LEWATI'){ i++; continue; } if(err&&err.message==='BATAL') break; throw err; }
+    var r=await simpanWajah(m,s);
+    if(r&&r.ok){ ok++; i++; }
+    else if(r&&r.ulang){ toast('Pindai ulang '+m.nama+'.'); await jeda(800); }
+    else { toast(((r&&r.pesan)||'Gagal menyimpan.')+' Ulangi atau lewati.'); await jeda(1500); }
+  }
+  toast(ok+' wajah didaftarkan.'); await muatDasbor(); await muatAnggota();
+}); });
+$('#aKelas').addEventListener('change',function(e){ lsSet('absen.kelas',e.target.value); muatAnggota(); });
+$('#aTambah').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var id=$('#aKelas').value,ta=$('#aBaru'); if(!id) return;
+  var r=await g('tambahAnggota',id,ta.value); if(!hasilOk(r)) return;
+  ta.value=''; toast(r.jumlah+' anggota ditambahkan.'); await muatDasbor(); await muatAnggota();
+}); });
+$('#aDaftar').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-aksi="daftar"]');
+  if(b){ var m=T.anggota.filter(function(x){return x.id===b.getAttribute('data-id');})[0]; if(m) daftarkan(m,b); return; }
+  var li=e.target.closest('[data-id]'); if(li) lembarAnggota(li.getAttribute('data-id'));
+});
+$('#aKelasBaru').addEventListener('click',function(){
+  var nama=h('input',{id:'edKelasBaru',type:'text',maxlength:'40',placeholder:'mis. XI AKL 1'});
+  bukaLembar('Kelas baru',h('div',{class:'view'},h('div',{class:'fgroup'},h('label',{class:'field',for:'edKelasBaru'},'Nama kelas'),nama),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+      var r=await g('tambahKelas',nama.value); if(!hasilOk(r)) return;
+      tutupLembar(); lsSet('absen.kelas',r.id); await muatDasbor(); $('#aKelas').value=''; await muatAnggota(); toast('Kelas dibuat.');
+    }); }},'Buat kelas'))));
+});
+var HARI=['','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+$('#aJadwal').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var k=kelasTerpilih(); if(!k) return;
+  var r=await g('jadwalKelas',k.id); if(!hasilOk(r)) return;
+  var slot=r.slot.slice(),kode=r.kode;
+  function url(){ return location.origin+location.pathname+'?k='+kode; }
+  var inp=h('input',{id:'edTautan',type:'text',readonly:true,value:url(),'aria-label':'Tautan tetap kelas'});
+  var wa=h('a',{class:'btn',target:'_blank',rel:'noopener'},'Kirim lewat WhatsApp');
+  function perbaruiWa(){ wa.href='https://wa.me/?text='+encodeURIComponent('Tautan absensi wajah kelas '+k.nama+'. Simpan tautan ini; absensi terbuka otomatis sesuai jadwal'+(slot.length?' ('+slot.map(function(s){return HARI[s.hari]+' '+s.mulai+'–'+s.selesai;}).join(', ')+')':'')+'. Buka tautan dengan HP Anda sendiri lalu pindai wajah Anda: '+url()); }
+  var daftar=h('ul',{class:'plain'});
+  function renderSlot(){
+    daftar.textContent='';
+    if(!slot.length) daftar.appendChild(h('li',{class:'empty'},'Belum ada jadwal. Tambahkan hari dan jam pelajaran di bawah.'));
+    slot.forEach(function(s,i){ daftar.appendChild(h('li',null,h('span',{class:'nm'},HARI[s.hari]+', '+s.mulai+'–'+s.selesai),
+      h('button',{type:'button',class:'btn small danger',onclick:function(){ slot.splice(i,1); renderSlot(); perbaruiWa(); }},'Hapus'))); });
+  }
+  var hari=h('select',{id:'edHari'},HARI.slice(1).map(function(n,i){return h('option',{value:String(i+1)},n);}));
+  var mulai=h('input',{id:'edJMulai',type:'time',value:'08:00'}),selesai=h('input',{id:'edJSelesai',type:'time',value:'09:30'});
+  var alpa=h('input',{type:'checkbox',id:'edAlpa',checked:r.alpa});
+  var info=h('p',{class:'hint'},r.berikut?'Absensi berikutnya: '+r.berikut+'.':'');
+  renderSlot(); perbaruiWa();
+  bukaLembar('Jadwal & tautan tetap · '+k.nama,h('div',{class:'view'},
+    h('h2',null,'Tautan tetap kelas'),
+    h('div',{class:'inline'},inp,h('button',{type:'button',class:'btn primary',onclick:function(){ salinInput(inp); }},'Salin')),
+    h('div',{class:'actions'},wa,h('button',{type:'button',class:'btn',onclick:function(ev){
+      if(!window.confirm('Ganti tautan tetap '+k.nama+'? Tautan lama tidak bisa dipakai lagi, jadi tautan baru perlu dibagikan ulang.')) return;
+      kerja(ev.currentTarget,async function(){ var x=await g('gantiTautan',k.id); if(!hasilOk(x)) return; kode=x.kode; inp.value=url(); perbaruiWa(); toast('Tautan baru dibuat. Bagikan ulang ke anggota.'); });
+    }},'Ganti tautan')),
+    h('p',{class:'hint'},'Bagikan sekali saja, misalnya disematkan di grup kelas. Saat ada pertemuan yang dibuka, tautan ini langsung membuka kamera absen; di luar jam itu anggota melihat jadwal berikutnya.'),
+    h('h2',null,'Jadwal mingguan'),
+    daftar,
+    h('div',{class:'slotbaru'},h('label',{for:'edHari'},'Hari',hari),h('label',{for:'edJMulai'},'Mulai',mulai),h('label',{for:'edJSelesai'},'Selesai',selesai)),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(){
+      var m=mulai.value.replace(':','.'),s=selesai.value.replace(':','.');
+      if(!m||!s){ toast('Isi jam mulai dan jam selesai.'); return; }
+      if(s<=m){ toast('Jam selesai harus setelah jam mulai.'); return; }
+      slot.push({hari:Number(hari.value),mulai:m,selesai:s});
+      slot.sort(function(a,b){return a.hari-b.hari||(a.mulai<b.mulai?-1:1);}); renderSlot(); perbaruiWa();
+    }},'Tambah ke jadwal')),
+    h('label',{class:'check',for:'edAlpa'},alpa,'Saat jam selesai, tandai anggota yang belum absen sebagai Alpa'),
+    h('p',{class:'hint'},'Absensi dibuka otomatis 15 menit sebelum jam mulai dan ditutup pada jam selesai. Hari libur bisa diliburkan dari Dasbor.'),
+    info,
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(ev){ kerja(ev.currentTarget,async function(){
+      var x=await g('simpanJadwal',k.id,slot,alpa.checked); if(!hasilOk(x)) return;
+      tutupLembar(); toast(x.berikut?'Jadwal disimpan. Absensi berikutnya: '+x.berikut+'.':'Jadwal disimpan.'); await muatDasbor();
+    }); }},'Simpan jadwal'))));
+}); });
+$('#aUbahKelas').addEventListener('click',function(){
+  var k=kelasTerpilih(); if(!k) return;
+  var nama=h('input',{id:'edKelas',type:'text',maxlength:'40',value:k.nama}),daftarLok=T.d.lokasi||[];
+  var lok=h('select',{id:'edLokasi'},h('option',{value:''},daftarLok.length?'Semua lokasi terdaftar':'Belum ada lokasi (atur di menu Akun)'),
+    daftarLok.map(function(t){return h('option',{value:t.id,selected:t.id===k.lokasi},t.nama);}));
+  bukaLembar('Ubah kelas',h('div',{class:'view'},h('div',{class:'fgroup'},h('label',{class:'field',for:'edKelas'},'Nama kelas'),nama),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edLokasi'},'Lokasi absen kelas ini'),lok),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+      var r=await g('ubahKelas',k.id,nama.value,lok.value); if(!hasilOk(r)) return; tutupLembar(); await muatDasbor(); await muatAnggota(); toast('Kelas disimpan.');
+    }); }},'Simpan')),
+    h('p',{class:'hint'},'Lepas semua ikatan HP bila banyak anggota berganti HP, misalnya awal semester. Setiap anggota akan terikat lagi ke HP yang dipakainya pada absen berikutnya.'),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(e){
+      if(!window.confirm('Lepas ikatan HP semua anggota '+k.nama+'?')) return;
+      kerja(e.currentTarget,async function(){ var r=await g('lepasHpKelas',k.id); if(!hasilOk(r)) return; toast(r.jumlah+' ikatan HP dilepas.'); await muatAnggota(); });
+    }},'Lepas semua ikatan HP'),h('button',{type:'button',class:'btn danger',onclick:function(e){
+      if(!window.confirm('Hapus kelas '+k.nama+' beserta semua anggota, pertemuan, dan catatan kehadirannya?')) return;
+      kerja(e.currentTarget,async function(){ var r=await g('hapusKelas',k.id); if(!hasilOk(r)) return; tutupLembar(); lsSet('absen.kelas',null); await muatDasbor(); $('#aKelas').value=''; await muatAnggota(); toast('Kelas dihapus.'); });
+    }},'Hapus kelas'))));
+});
+$('#aWaMassal').addEventListener('click',function(){
+  var k=kelasTerpilih(); if(!k) return;
+  var ta=h('textarea',{id:'edWaMassal',rows:'8',placeholder:'2231, 081234567890\nBudi Santoso, 0812 9876 5432'});
+  var hasil=h('p',{class:'hint'});
+  bukaLembar('Nomor WA orang tua · '+k.nama,h('div',{class:'view'},
+    h('p',{class:'hint'},'Satu baris per anggota: NIS atau nama persis seperti di daftar, koma, lalu nomor WA orang tua. Bisa ditempel dari dua kolom Excel. Nomor yang sudah ada akan diganti.'),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edWaMassal'},'NIS atau nama, nomor WA'),ta),
+    hasil,
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+      var r=await g('aturWaOrtu',k.id,ta.value); if(!hasilOk(r)) return;
+      hasil.textContent=r.diisi+' nomor tersimpan.'+(r.jumlahGagal?' '+r.jumlahGagal+' baris tidak terpakai: '+r.gagal.join('; ')+(r.jumlahGagal>r.gagal.length?' …':''):'');
+      if(!r.jumlahGagal){ tutupLembar(); toast(r.diisi+' nomor WA orang tua tersimpan.'); }
+      await muatAnggota();
+    }); }},'Simpan nomor'))));
+});
+
+/* ---------- rekap WhatsApp orang tua (menu Akun) ---------- */
+var WA={d:null,pantau:null};
+(function(){ var j=$('#waJam'); for(var i=5;i<=21;i++) j.appendChild(h('option',{value:String(i)},('0'+i).slice(-2)+'.00')); })();
+function aturTampilanWa(){
+  var cloud=$('#waLayanan').value==='cloud';
+  $('#waCloud').hidden=!cloud; $('#waFonnte').hidden=cloud;
+  $('#waTokenLabel').textContent=cloud?'Token akses WhatsApp Cloud API':'Token perangkat Fonnte';
+  $('#waToken').placeholder=WA.d&&WA.d.tokenAda?'Tersimpan. Kosongkan bila tidak diganti':'Tempel token di sini';
+}
+async function muatWa(){
+  try{ var r=await g('infoWa'); if(!r||!r.ok) return; WA.d=r; renderWa(); muatLogWa(); }catch(e){ galat(e); }
+}
+function renderWa(){
+  var d=WA.d; if(!d) return;
+  $('#waAktif').value=d.aktif?'1':'0'; $('#waLayanan').value=d.layanan; $('#waHari').value=String(d.hari); pilihNilai($('#waJam'),d.jam,('0'+d.jam).slice(-2)+'.00');
+  $('#waToken').value=''; $('#waPhoneId').value=d.phoneId||''; $('#waTemplate').value=d.template||''; $('#waBahasa').value=d.bahasa||'id';
+  $('#waTemplatTeks').textContent=d.templatCloud; $('#waPesan').value=d.pesan;
+  var box=$('#waKelas'); box.textContent='';
+  (T.d.kelas||[]).forEach(function(k){ box.appendChild(h('label',{class:'check'},h('input',{type:'checkbox',value:k.id,checked:d.kelas.indexOf(k.id)>=0}),k.nama)); });
+  var chip=$('#waChip'),hari=['','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'][d.hari];
+  chip.textContent=d.aktif&&d.pemicu?'Aktif · '+hari+' '+('0'+d.jam).slice(-2)+'.00':d.aktif?'Aktif, pemicu belum terpasang':'Nonaktif';
+  chip.className='chip '+(d.aktif&&d.pemicu?'ok':d.aktif?'off':'');
+  aturTampilanWa();
+}
+function nilaiWa(){
+  return {aktif:$('#waAktif').value==='1',layanan:$('#waLayanan').value,hari:Number($('#waHari').value),jam:Number($('#waJam').value),
+    token:$('#waToken').value.trim(),phoneId:$('#waPhoneId').value.trim(),template:$('#waTemplate').value.trim(),bahasa:$('#waBahasa').value.trim()||'id',
+    pesan:$('#waPesan').value,kelas:Array.prototype.map.call(document.querySelectorAll('#waKelas input:checked'),function(i){return i.value;})};
+}
+function tglJam(c){ return c?tglPanjang(c.slice(0,10))+' '+c.slice(11,16).replace(':','.'):''; }
+async function muatLogWa(){
+  var box=$('#waLog');
+  try{
+    var r=await g('logWa'); if(!r||!r.ok) return;
+    box.textContent='';
+    var x=r.ringkas;
+    if(!x){ box.appendChild(h('p',{class:'hint'},'Belum pernah ada pengiriman.')); return; }
+    box.appendChild(h('span',{class:'field'},'Pengiriman terakhir'));
+    box.appendChild(h('p',{class:'nm'},tglJam(x.dibuat)+' · '+(x.sumber==='otomatis'?'otomatis':'manual')+' · rekap '+x.periode));
+    box.appendChild(h('div',{class:'tiles'},
+      h('div',{class:'tile tH'},h('b',null,String(x.terkirim||0)),h('span',null,'Terkirim')),
+      h('div',{class:'tile tA'},h('b',null,String(x.gagal||0)),h('span',null,'Gagal')),
+      h('div',{class:'tile'},h('b',null,String(x.antre||0)),h('span',null,'Antre')),
+      h('div',{class:'tile'},h('b',null,String(x.tanpaNomor||0)),h('span',null,'Tanpa nomor')),
+      h('div',{class:'tile'},h('b',null,String(x.tanpaPertemuan||0)),h('span',null,'Tanpa pertemuan'))));
+    if(r.gagal.length) box.appendChild(h('ul',{class:'plain'},r.gagal.map(function(f){ return h('li',null,h('div',{class:'who'},h('span',{class:'nm'},f.nama),h('span',{class:'meta'},f.nomor+' · '+f.ket))); })));
+    if(x.layanan!=='cloud'&&x.terkirim) box.appendChild(h('p',{class:'hint'},'Untuk Fonnte, "terkirim" berarti pesan sudah masuk antrean Fonnte. Fonnte mengirimnya bergiliran dengan jeda beberapa detik; riwayat pesan per nomor bisa dilihat di dasbor Fonnte.'));
+    clearTimeout(WA.pantau);
+    if((r.berjalan||x.antre)&&!$('#v-akun').hidden) WA.pantau=setTimeout(muatLogWa,10000);
+  }catch(e){}
+}
+$('#waLayanan').addEventListener('change',aturTampilanWa);
+$('#waPesanAwal').addEventListener('click',function(){ if(WA.d) $('#waPesan').value=WA.d.pesanAwal; });
+$('#waSalinTemplat').addEventListener('click',function(){ var t=$('#waTemplatTeks').textContent; try{ navigator.clipboard.writeText(t).then(function(){toast('Isi template disalin.');},function(){toast('Tekan lama teks template untuk menyalin.');}); }catch(e){ toast('Tekan lama teks template untuk menyalin.'); } });
+$('#waSimpan').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var r=await g('simpanWa',nilaiWa()); if(!hasilOk(r)) { await muatWa(); return; }
+  toast(r.pemicu?'Tersimpan. Rekap dikirim otomatis setiap '+$('#waHari').selectedOptions[0].textContent+' pukul '+$('#waJam').selectedOptions[0].textContent+'.':'Tersimpan. Kirim otomatis nonaktif.');
+  await muatWa();
+}); });
+$('#waPratinjau').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var o=nilaiWa(),r=await g('pratinjauWa',{kelas:o.kelas,pesan:o.layanan==='cloud'?null:o.pesan}); if(!hasilOk(r)) return;
+  var cloud=o.layanan==='cloud';
+  bukaLembar('Pratinjau rekap '+r.periode,h('div',{class:'view'},
+    h('p',{class:'nm'},r.siap+' pesan siap dikirim'),
+    h('p',{class:'hint'},r.tanpaNomor+' anggota belum punya nomor WA orang tua; '+r.tanpaPertemuan+' anggota tidak punya pertemuan pada periode ini (tidak dikirimi).'),
+    r.contoh.length?r.contoh.map(function(c){ return h('div',{class:'view',style:'gap:6px'},h('span',{class:'field'},c.nama+' · '+c.kelas+' · '+c.nomor),
+      h('p',{class:'contohwa'},cloud?WA.d.templatCloud.replace(/\{\{(\d)\}\}/g,function(s,i){return c.param[Number(i)-1]||'';}):c.pesan)); })
+      :h('p',{class:'empty'},'Belum ada anggota dengan nomor WA dan pertemuan pada 7 hari terakhir.')));
+}); });
+$('#waUji').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var no=$('#waUjiNo').value; if(!no.trim()){ toast('Tulis nomor WA Anda untuk uji.'); return; }
+  var r=await g('ujiWa',no); if(!hasilOk(r)) return;
+  toast('Pesan uji (contoh rekap '+r.nama+') dikirim. Periksa WhatsApp Anda.');
+}); });
+$('#waKirim').addEventListener('click',function(e){
+  if(!window.confirm('Kirim rekap 7 hari terakhir ke semua orang tua yang terdaftar sekarang juga? Pengiriman berjalan di latar belakang dan dimulai sekitar 1 menit lagi.')) return;
+  kerja(e.currentTarget,async function(){
+    var r=await g('kirimWaSekarang'); if(!hasilOk(r)) return;
+    toast(r.ringkas.total?r.ringkas.total+' pesan masuk antrean. Pengiriman dimulai sekitar 1 menit lagi.':'Tidak ada pesan untuk dikirim: periksa nomor WA orang tua dan pertemuan minggu ini.');
+    await muatLogWa();
+  });
+});
+
+function lembarAnggota(id){
+  var m=T.anggota.filter(function(x){return x.id===id;})[0]; if(!m) return;
+  var nama=h('input',{id:'edNama',type:'text',maxlength:'80',value:m.nama}),nis=h('input',{id:'edNis',type:'text',maxlength:'30',value:m.nis,inputmode:'numeric'});
+  var wa=h('input',{id:'edWa',type:'text',maxlength:'20',value:m.waOrtu?'0'+m.waOrtu.replace(/^62/,''):'',inputmode:'tel',placeholder:'081234567890'});
+  bukaLembar(m.nama,h('div',{class:'view'},
+    h('p',{class:'hint'},m.wajah?'Wajah terdaftar'+(m.wajahTgl?' sejak '+tglPanjang(m.wajahTgl.slice(0,10)):'')+'. Daftar ulang bila wajahnya sering tidak dikenali atau ternyata salah orang.':'Wajah belum terdaftar. Anggota ini belum bisa absen dengan wajah sampai Anda mendaftarkannya.'),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(){ tutupLembar(); daftarkan(m,null); }},m.wajah?'Daftar ulang wajah':'Daftarkan wajah')),
+    h('p',{class:'hint'},m.hp?'HP terikat'+(m.hpTgl?' sejak '+tglPanjang(m.hpTgl.slice(0,10)):'')+'. Lepas bila anggota ini berganti HP; HP yang dipakai pada absen berikutnya akan menjadi HP-nya.':'Belum ada HP yang terikat. HP yang dipakai pada absen pertama akan menjadi HP anggota ini.'),
+    m.hp?h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(e){ if(!window.confirm('Lepas ikatan HP '+m.nama+'?')) return; kerja(e.currentTarget,async function(){ var r=await g('lepasHp',id); if(!hasilOk(r)) return; tutupLembar(); await muatAnggota(); toast('Ikatan HP '+m.nama+' dilepas.'); }); }},'Lepas ikatan HP')):null,
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edNama'},'Nama'),nama),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edNis'},'NIS / NIM'),nis),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edWa'},'No. WA orang tua'),wa),
+    h('div',{class:'actions'},
+      h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){ var r=await g('ubahAnggota',id,nama.value,nis.value,wa.value); if(!hasilOk(r)) return; tutupLembar(); await muatAnggota(); toast('Data anggota disimpan.'); }); }},'Simpan'),
+      m.wajah?h('button',{type:'button',class:'btn',onclick:function(e){ if(!window.confirm('Hapus data wajah '+m.nama+'?')) return; kerja(e.currentTarget,async function(){ var r=await g('resetWajah',id); if(!hasilOk(r)) return; tutupLembar(); await muatDasbor(); await muatAnggota(); toast('Data wajah dihapus.'); }); }},'Hapus data wajah'):null,
+      h('button',{type:'button',class:'btn danger',onclick:function(e){ if(!window.confirm('Hapus '+m.nama+' beserta catatan kehadirannya?')) return; kerja(e.currentTarget,async function(){ var r=await g('hapusAnggota',id); if(!hasilOk(r)) return; tutupLembar(); await muatDasbor(); await muatAnggota(); toast('Anggota dihapus.'); }); }},'Hapus anggota'))));
+}
+
+/* ---------- rekap ---------- */
+async function muatRekap(gantiKelas){
+  var sel=$('#rKelas'),lama=sel.value||lsGet('absen.kelas')||'';
+  isiPilihan(sel,T.d.kelas.length?T.d.kelas.map(function(k){return {nilai:k.id,nama:k.nama};}):[{nilai:'',nama:'Belum ada kelas'}],lama);
+  if(gantiKelas) $('#rBulan').value='';
+  var id=sel.value,bulan=$('#rBulan').value;
+  $('#rBuka').hidden=true; $('#rWrap').textContent=''; $('#rSheet').disabled=true;
+  if(!id){ $('#rKepala').textContent='Buat kelas dulu di menu Anggota.'; return; }
+  $('#rKepala').textContent='Memuat rekap';
+  await kerja(null,async function(){
+    var r=await g('rekap',id,bulan); if(!hasilOk(r)){ $('#rKepala').textContent=''; return; }
+    if($('#rKelas').value!==id) return;
+    T.rekap=r.data; renderRekap();
+  });
+}
+function renderRekap(){
+  var d=T.rekap,wrap=$('#rWrap'); wrap.textContent=''; if(!d) return;
+  isiPilihan($('#rBulan'),[{nilai:'',nama:'Semua pertemuan'}].concat(d.bulanAda),d.bulan);
+  var ns=d.sesi.length;
+  $('#rKepala').textContent='Pendidik: '+d.pendidik+' · '+(ns?ns+' pertemuan, pendidik hadir '+d.guruHadir+' kali. Persen hadir dihitung dari jumlah pertemuan.':'Belum ada pertemuan pada periode ini.');
+  $('#rSheet').disabled=!ns;
+  if(!ns) return;
+  var tb=h('table',null,h('thead',null,h('tr',null,h('th',{scope:'col'},'No'),h('th',{class:'l',scope:'col'},'Nama'),
+    d.sesi.map(function(s){return h('th',{scope:'col'},h('button',{type:'button',title:'Buka daftar hadir pertemuan ke-'+s.ke,onclick:function(){ kerja(null,function(){return bukaSesi(s.kode,'rekap');}); }},'P'+s.ke,h('br'),tglPendek(s.tanggal)));}),
+    ['H','S','I','A','%'].map(function(c){return h('th',{scope:'col'},c);}))));
+  var body=h('tbody');
+  d.baris.forEach(function(b){
+    body.appendChild(h('tr',null,h('td',{class:'dim'},String(b.no)),h('td',{class:'l'},b.nama),
+      b.st.map(function(x){return h('td',{class:x?'c'+x:'dim'},x||'-');}),
+      h('td',{class:'sum'},String(b.H)),h('td',{class:'sum'},String(b.S)),h('td',{class:'sum'},String(b.I)),h('td',{class:'sum'},String(b.A)),h('td',{class:'sum'},b.persen+'%')));
+  });
+  body.appendChild(h('tr',{class:'guru'},h('td',null,''),h('td',{class:'l'},'Pendidik'),
+    d.sesi.map(function(s){return h('td',{class:s.guru?'cH':'dim'},s.guru||'-');}),
+    h('td',null,String(d.guruHadir)),h('td',null,''),h('td',null,''),h('td',null,''),h('td',null,Math.round(d.guruHadir/ns*100)+'%')));
+  tb.appendChild(body); wrap.appendChild(tb);
+}
+$('#rKelas').addEventListener('change',function(e){ lsSet('absen.kelas',e.target.value); muatRekap(true); });
+$('#rBulan').addEventListener('change',function(){ muatRekap(false); });
+$('#rSheet').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var r=await g('buatRekapSheet',$('#rKelas').value,$('#rBulan').value); if(!hasilOk(r)) return;
+  var a=$('#rBuka'); a.href=r.url; a.hidden=false; toast('Rekap dibuat di lembar "'+r.nama+'". Ketuk Buka rekap.');
+}); });
+
+/* ---------- akun ---------- */
+function pilihNilai(sel,nilai,label){ var v=String(nilai); if(!Array.prototype.some.call(sel.options,function(o){return o.value===v;})) sel.appendChild(h('option',{value:v},label||v)); sel.value=v; }
+function renderAkun(){
+  var d=T.d; if(!d) return;
+  $('#kNama').value=d.pendidik; $('#kSekolah').value=d.sekolah;
+  var a=$('#kAmbang'),cocok=['0.44','0.5','0.56'].filter(function(v){return Math.abs(Number(v)-d.ambang)<0.001;})[0]; a.value=cocok||'0.5';
+  var k=keamanan();
+  $('#kGerak').value=k.gerak?'1':'0'; $('#kKunciHp').value=k.kunciHp; $('#kBukti').value=k.bukti;
+  pilihNilai($('#kToleransi'),k.toleransi,k.toleransi+' meter');
+  $('#kBuku').href=d.bukuUrl; $('#kResetWajah').disabled=!d.punyaWajahPendidik;
+  renderLokasi();
+  muatOperatorAkun();
+  muatWa();
+}
+function renderLokasi(){
+  var d=T.d,ul=$('#lDaftar'); ul.textContent='';
+  pilihNilai($('#lRadius'),d.radius||50,(d.radius||50)+' meter');
+  if(!d.lokasi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada lokasi. Absen bisa dilakukan dari mana saja.'));
+  d.lokasi.forEach(function(t){
+    ul.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},t.nama),
+      h('span',{class:'meta'},'Radius '+(t.radius?t.radius+' m':'umum ('+(d.radius||50)+' m)')),
+      h('a',{class:'meta',href:'https://www.google.com/maps?q='+t.lat+','+t.lng,target:'_blank',rel:'noopener'},t.lat+', '+t.lng+' · lihat di peta')),
+      h('button',{type:'button',class:'btn small danger',onclick:function(e){
+        if(!window.confirm('Hapus lokasi '+t.nama+'?')) return;
+        simpanLok(d.lokasi.filter(function(x){return x.id!==t.id;}),e.currentTarget,'Lokasi dihapus.');
+      }},'Hapus')));
+  });
+}
+async function simpanLok(daftar,btn,pesan){
+  await kerja(btn,async function(){
+    var r=await g('simpanLokasi',daftar,Number($('#lRadius').value)); if(!hasilOk(r)) return false;
+    tutupLembar(); await muatDasbor(); renderAkun(); toast(pesan);
+  });
+}
+function teksKetepatan(ak){
+  if(ak==null) return 'Salin koordinat dari Google Maps: tekan lama titik lokasinya, lalu salin angka yang muncul.';
+  if(ak>100) return 'Ketepatan sekitar '+ak+' m, terlalu kasar. Perangkat ini kemungkinan tidak memakai GPS (misalnya laptop atau lokasi presisi dimatikan), sehingga titiknya bisa meleset ratusan meter. Daftarkan lokasi dari HP, atau salin koordinat dari Google Maps.';
+  if(ak>20) return 'Ketepatan sekitar '+ak+' m, masih kasar. Pindah ke dekat jendela atau halaman, tunggu sebentar, lalu ketuk Ambil ulang.';
+  return 'Ketepatan sekitar '+ak+' m. Bagus.';
+}
+function lembarLokasi(lat,lng,akurasi){
+  var nama=h('input',{id:'edLokNama',type:'text',maxlength:'60',placeholder:'mis. Aula SMKN 1'});
+  var koor=h('input',{id:'edLokKoor',type:'text',inputmode:'decimal',spellcheck:'false',placeholder:'-1.700000, 103.100000',value:lat!=null?lat.toFixed(6)+', '+lng.toFixed(6):''});
+  var rad=h('select',{id:'edLokRadius'},h('option',{value:''},'Ikuti radius umum'),[20,30,50,75,100,150,200,300,500].map(function(v){return h('option',{value:String(v)},v+' meter');}));
+  var ket=h('p',{class:'hint',id:'edLokKet'},teksKetepatan(akurasi));
+  var ulang=lat!=null?h('button',{type:'button',class:'btn',onclick:function(e){ kerja(e.currentTarget,async function(){
+    ket.textContent='Mencari sinyal GPS. Tunggu sampai 15 detik.';
+    var p; try{ p=await ambilLokasi(function(ak){ ket.textContent='Mencari sinyal GPS, ketepatan sekarang sekitar '+ak+' m'; }); }catch(err){ ket.textContent=PESAN_LOKASI[err.message]||PESAN_LOKASI.LOKASI_GAGAL; return; }
+    koor.value=p.lat.toFixed(6)+', '+p.lng.toFixed(6); ket.textContent=teksKetepatan(p.akurasi);
+  }); }},'Ambil ulang'):null;
+  bukaLembar('Tambah lokasi',h('div',{class:'view'},
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edLokNama'},'Nama lokasi'),nama),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edLokKoor'},'Koordinat (lintang, bujur)'),koor),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edLokRadius'},'Radius lokasi ini'),rad),
+    ket,
+    h('div',{class:'actions'},ulang,h('button',{type:'button',class:'btn primary',onclick:function(e){
+      var p=koor.value.split(/[,\s]+/).filter(Boolean).map(Number);
+      if(!nama.value.trim()){ toast('Tulis nama lokasi dulu.'); return; }
+      if(p.length!==2||!isFinite(p[0])||!isFinite(p[1])||Math.abs(p[0])>90||Math.abs(p[1])>180){ toast('Koordinat tidak valid. Contoh: -1.700000, 103.100000'); return; }
+      var baru={nama:nama.value,lat:p[0],lng:p[1]}; if(rad.value) baru.radius=Number(rad.value);
+      simpanLok(T.d.lokasi.concat([baru]),e.currentTarget,'Lokasi '+nama.value.trim()+' ditambahkan.');
+    }},'Simpan lokasi'))));
+  setTimeout(function(){ nama.focus(); },50);
+}
+$('#lSini').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  toast('Mencari sinyal GPS. Tunggu sampai 15 detik.');
+  var p; try{ p=await ambilLokasi(function(ak){ toast('Mencari sinyal GPS, ketepatan sekarang sekitar '+ak+' m'); }); }catch(err){ toast(PESAN_LOKASI[err.message]||PESAN_LOKASI.LOKASI_GAGAL); return; }
+  lembarLokasi(p.lat,p.lng,p.akurasi);
+}); });
+$('#lManual').addEventListener('click',function(){ lembarLokasi(null,null,null); });
+$('#lCek').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var ul=$('#lHasil'); ul.hidden=false; ul.textContent=''; var ket=h('li',{class:'empty'},'Mencari sinyal GPS. Tunggu sampai 15 detik.'); ul.appendChild(ket);
+  var p; try{ p=await ambilLokasi(function(ak){ ket.textContent='Mencari sinyal GPS, ketepatan sekarang sekitar '+ak+' m'; }); }catch(err){ ket.textContent=PESAN_LOKASI[err.message]||PESAN_LOKASI.LOKASI_GAGAL; return; }
+  var radUmum=T.d.radius||50,tol=Math.min(p.akurasi,keamanan().toleransi||0); ul.textContent='';
+  ul.appendChild(h('li',{class:'empty'},'Posisi Anda '+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+' · ketepatan GPS sekitar '+p.akurasi+' m dari '+p.n+' bacaan'+(p.akurasi>100?' (terlalu kasar, absen akan ditolak)':'')));
+  if(!T.d.lokasi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada lokasi terdaftar.'));
+  T.d.lokasi.forEach(function(t){ var d=jarakMeter(p,t),rad=t.radius||radUmum,ok=d<=rad+tol&&p.akurasi<=100;
+    ul.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},t.nama),h('span',{class:'meta'},'Jarak sekitar '+teksJarak(d)+' · batas '+rad+' m'+(tol?' + toleransi '+tol+' m':''))),
+      h('span',{class:'tag '+(ok?'H':'A')},ok?'Diterima':'Di luar batas'))); });
+}); });
+$('#lRadius').addEventListener('change',function(){ simpanLok(T.d.lokasi,null,'Radius umum disimpan.'); });
+$('#kSimpan').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var o={namaPendidik:$('#kNama').value,sekolah:$('#kSekolah').value,ambang:Number($('#kAmbang').value)};
+  var r=await g('simpanPengaturan',o);
+  if(!hasilOk(r)) return; await muatDasbor(); renderAkun(); toast('Pengaturan disimpan.');
+}); });
+$('#kKeamanan').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var o={ujiGerak:$('#kGerak').value,kunciHp:$('#kKunciHp').value,bukti:$('#kBukti').value,toleransi:Number($('#kToleransi').value)};
+  var r=await g('simpanPengaturan',o);
+  if(!hasilOk(r)) return; await muatDasbor(); renderAkun(); toast('Pengaturan keamanan disimpan.');
+}); });
+$('#kSandi').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
+  var r=await g('gantiSandi',$('#kLama').value,$('#kBaru').value); if(!hasilOk(r)) return;
+  $('#kLama').value=''; $('#kBaru').value=''; toast('Kata sandi diganti.');
+}); });
+$('#kResetWajah').addEventListener('click',function(e){
+  if(!window.confirm('Hapus data wajah pendidik? Pindai berikutnya akan mendaftarkan wajah lagi.')) return;
+  kerja(e.currentTarget,async function(){ var r=await g('resetWajahPendidik'); if(!hasilOk(r)) return; await muatDasbor(); renderAkun(); toast('Data wajah pendidik dihapus.'); });
+});
+$('#kKeluar').addEventListener('click',function(){ var t=T.token; keluarLokal(''); if(t) api('keluar',t).catch(function(){}); });
+
+/* ---------- lembar (dialog) ---------- */
+var dlg=$('#dlg');
+function bukaLembar(judul,node){ $('#dlgJudul').textContent=judul; var b=$('#dlgIsi'); b.textContent=''; b.appendChild(node); if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open',''); }
+function tutupLembar(){ if(dlg.close&&dlg.open) dlg.close(); else dlg.removeAttribute('open'); }
+dlg.addEventListener('click',function(e){ if(e.target===dlg) tutupLembar(); });
+$('#dlgTutup').addEventListener('click',tutupLembar);
+
+/* =====================================================================
+   OPERATOR
+   ===================================================================== */
+var O={d:null,timer:null,pindai:false};
+async function mulaiOperator(){
+  var r=await g('operatorInfo');
+  if(!r||!r.ok) throw new Error((r&&r.pesan)||'Tidak bisa memuat.');
+  O.d=r; layar('layarOperator'); renderOperator();
+  $('#oBunyi').checked=lsGet('absen.bunyi')!=='0';
+  clearInterval(O.timer);
+  O.timer=setInterval(function(){ if(T.token&&!document.hidden&&!O.pindai&&!$('#layarOperator').hidden) muatOperatorDiam(); },30000);
+}
+async function muatOperatorDiam(){ try{ var r=await g('operatorInfo'); if(r&&r.ok){ O.d=r; renderOperator(); } }catch(e){} }
+function renderOperator(){
+  var d=O.d; if(!d) return;
+  $('#oNama').textContent=(d.peran==='operator'?'Operator: ':'Pendidik: ')+d.nama+(d.sekolah?' · '+d.sekolah:'');
+  $('#oTgl').textContent=tglPanjang(d.hariIni);
+  var ul=$('#oSesi'); ul.textContent='';
+  if(!d.sesi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada pertemuan yang dibuka. Pertemuan terjadwal terbuka otomatis 15 menit sebelum jam mulai; pertemuan lain dibuka oleh pendidik. Daftar ini diperbarui sendiri tiap 30 detik.'));
+  d.sesi.forEach(function(s){
+    ul.appendChild(h('li',null,
+      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),
+        h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.wajah+' dari '+s.total+' wajah terdaftar'),
+        h('span',{class:'angka'},s.hadir+' / '+s.total+' hadir')),
+      h('button',{type:'button',class:'btn primary',disabled:!s.wajah,onclick:function(e){ pindaiOperator(s,e.currentTarget); }},'Mulai pindai')));
+  });
+  $('#oKet').textContent=d.kelasBoleh&&d.kelasBoleh.length?'Akun ini hanya untuk kelas: '+d.kelasBoleh.join(', ')+'.':'';
+}
+async function pindaiOperator(s,btn){
+  siapkanBunyi();
+  O.pindai=true;
+  await kerja(btn,async function(){
+    var hasil=await kamera({judul:s.kelas+' · pertemuan ke-'+s.ke,foto:false,balik:true,kios:true,terus:async function(d){
+      var r=await g('absenWajahOperator',s.kode,[d]);
+      if(r&&r.ok) return {ok:true,judul:r.nama,teks:(r.sudah?'Sudah hadir: ':'Hadir: ')+r.nama+(r.jam?' · '+r.jam:'')+' ('+r.hadir+' dari '+r.total+')'};
+      return {ok:false,ulang:!!(r&&r.ramai),teks:(r&&r.pesan)||'Wajah tidak dikenali.'};
+    }});
+    if(hasil.length) toast(hasil.length+' wajah dipindai pada giliran ini.');
+  });
+  O.pindai=false;
+  muatOperatorDiam();
+}
+$('#oSegar').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){ var r=await g('operatorInfo'); if(r&&r.ok){ O.d=r; renderOperator(); } }); });
+$('#oBunyi').addEventListener('change',function(e){ lsSet('absen.bunyi',e.target.checked?'1':'0'); });
+$('#oKeluar').addEventListener('click',function(){ var t=T.token; keluarLokal(''); if(t) api('keluar',t).catch(function(){}); });
+
+/* ---------- akun operator (dikelola pendidik) ---------- */
+var OPS=[];
+async function muatOperatorAkun(){
+  try{ var r=await g('daftarOperator'); if(r&&r.ok){ OPS=r.operator; renderOperatorAkun(); } }catch(e){ galat(e); }
+}
+function namaKelas(id){ var k=(T.d&&T.d.kelas||[]).filter(function(x){return x.id===id;})[0]; return k?k.nama:''; }
+function renderOperatorAkun(){
+  var ul=$('#opDaftar'); ul.textContent='';
+  if(!OPS.length) ul.appendChild(h('li',{class:'empty'},'Belum ada akun operator.'));
+  OPS.forEach(function(o){
+    var kls=o.kelas.map(namaKelas).filter(Boolean);
+    ul.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},o.nama),
+      h('span',{class:'meta'},'Nama pengguna '+o.user+' · '+(kls.length?'kelas '+kls.join(', '):'semua kelas')+(o.aktif?'':' · nonaktif'))),
+      h('div',{class:'actions'},h('button',{type:'button',class:'btn small',onclick:function(){ lembarOperator(o); }},'Ubah'))));
+  });
+}
+function lembarOperator(o){
+  var baru=!o; o=o||{nama:'',user:'',kelas:[],aktif:true};
+  var nama=h('input',{id:'edOpNama',type:'text',maxlength:'60',value:o.nama,placeholder:'mis. Operator Pintu 1'});
+  var user=h('input',{id:'edOpUser',type:'text',maxlength:'30',value:o.user,autocapitalize:'none',spellcheck:'false',autocomplete:'off',placeholder:'mis. pintu1'});
+  var sandi=h('input',{id:'edOpSandi',type:'text',maxlength:'60',autocomplete:'off',spellcheck:'false',placeholder:baru?'minimal 6 karakter':'kosongkan bila tidak diganti'});
+  var aktif=h('input',{type:'checkbox',id:'edOpAktif',checked:o.aktif!==false});
+  var cek=(T.d.kelas||[]).map(function(k){ return h('label',{class:'check'},h('input',{type:'checkbox',value:k.id,checked:o.kelas.indexOf(k.id)>=0}),k.nama); });
+  bukaLembar(baru?'Tambah operator':'Ubah operator',h('div',{class:'view'},
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpNama'},'Nama operator'),nama),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpUser'},'Nama pengguna'),user),
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpSandi'},baru?'Kata sandi':'Kata sandi baru'),sandi),
+    h('span',{class:'field'},'Kelas yang boleh dipindai'),
+    h('p',{class:'hint'},'Bila tidak ada yang dicentang, operator boleh memindai semua kelas.'),
+    h('div',{class:'view',style:'gap:6px'},cek),
+    h('label',{class:'check',for:'edOpAktif'},aktif,'Akun aktif (bisa masuk)'),
+    h('p',{class:'hint'},'Mengganti kata sandi atau menonaktifkan akun langsung mengeluarkan operator dari HP yang sedang dipakainya.'),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+      var kelas=cek.map(function(l){return l.querySelector('input');}).filter(function(i){return i.checked;}).map(function(i){return i.value;});
+      var r=await g('simpanOperator',{id:o.id||'',nama:nama.value,user:user.value,sandi:sandi.value,kelas:kelas,aktif:aktif.checked}); if(!hasilOk(r)) return;
+      tutupLembar(); toast(baru?'Operator '+nama.value.trim()+' dibuat. Masuk dengan nama pengguna '+user.value.trim().toLowerCase()+'.':'Akun operator disimpan.'); await muatOperatorAkun();
+    }); }},'Simpan'),
+      baru?null:h('button',{type:'button',class:'btn danger',onclick:function(e){
+        if(!window.confirm('Hapus akun operator '+o.nama+'?')) return;
+        kerja(e.currentTarget,async function(){ var r=await g('hapusOperator',o.id); if(!hasilOk(r)) return; tutupLembar(); toast('Akun operator dihapus.'); await muatOperatorAkun(); });
+      }},'Hapus'))));
+  setTimeout(function(){ nama.focus(); },50);
+}
+$('#opTambah').addEventListener('click',function(){ lembarOperator(null); });
+
+/* =====================================================================
+   ANGGOTA
+   ===================================================================== */
+var M={kode:null,info:null,tiket:'',tiketSampai:0,lok:null,lokWaktu:0,kodeAwal:'',gagalGps:0};
+function pesanAnggota(judul,isi){ var p=$('#mPesan'); p.textContent=''; p.appendChild(h('h2',null,judul)); if(isi) p.appendChild(h('p',{class:'hint'},isi)); p.hidden=false; }
+var tungguTimer=null;
+async function mulaiSiswa(kode,jenis,diam){
+  clearTimeout(tungguTimer);
+  M.kode=kode; layar('layarSiswa'); if(!diam) pesanAnggota('Memuat absensi','');
+  siapkanPerangkat().catch(function(){});
+  var r;
+  try{ r=await api(jenis==='kelas'?'infoKelas':'infoPertemuan',kode); }catch(e){ if(!diam) pesanAnggota('Server belum bisa dijangkau','Periksa internet, lalu muat ulang halaman ini.'); else tungguTimer=setTimeout(function(){ mulaiSiswa(kode,jenis,true); },60000+Math.random()*30000); return; }
+  if(!r||!r.ok){ pesanAnggota('Tautan tidak bisa dipakai',(r&&r.pesan)||'Minta tautan baru ke pendidik.'); return; }
+  if(r.tutup){
+    $('#mKelas').textContent='Absensi '+r.kelas;
+    $('#mSub').textContent=[r.pendidik?'Pendidik: '+r.pendidik:'',r.sekolah].filter(Boolean).join(' · ');
+    var p=$('#mPesan'); p.textContent=''; p.hidden=false; $('#mAksi').hidden=true;
+    p.appendChild(h('h2',null,'Absensi belum dibuka'));
+    p.appendChild(h('p',{class:'hint'},r.berikut?'Absensi berikutnya: '+r.berikut+'. Halaman ini dibuka otomatis 15 menit sebelum jam mulai; Anda bisa membiarkannya terbuka.':'Belum ada absensi yang dibuka. Tunggu pendidik membuka pertemuan.'));
+    if(r.jadwal&&r.jadwal.length){ p.appendChild(h('span',{class:'field'},'Jadwal kelas')); p.appendChild(h('ul',{class:'plain'},r.jadwal.map(function(t){return h('li',null,h('span',{class:'nm'},t));}))); }
+    p.appendChild(h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(){ mulaiSiswa(kode,jenis); }},'Periksa lagi')));
+    // siapkan mesin wajah sejak sekarang agar saat absensi dibuka tidak perlu menunggu unduhan
+    setTimeout(function(){ muatMesin().catch(function(){}); },2000);
+    // periksa lagi tepat saat absensi dibuka (dengan sebaran acak agar server tidak diserbu bersamaan)
+    var detik=r.bukaDalam>=0?Math.min(Math.max(r.bukaDalam,20),900):120;
+    tungguTimer=setTimeout(function cek(){ if(!document.hidden) mulaiSiswa(kode,jenis,true); else tungguTimer=setTimeout(cek,30000); },(detik+5+Math.random()*25)*1000);
+    return;
+  }
+  M.kode=r.sesi.kode;
+  M.info=r;
+  muatMesin().catch(function(){});
+  $('#mKelas').textContent='Absensi '+r.sesi.kelas;
+  $('#mSub').textContent=['Pertemuan ke-'+r.sesi.ke,tglPanjang(r.sesi.tanggal)+(r.sesi.jamMulai?', pukul '+r.sesi.jamMulai+(r.sesi.jamSelesai?'–'+r.sesi.jamSelesai:''):''),r.pendidik?'Pendidik: '+r.pendidik:'',r.sekolah].filter(Boolean).join(' · ');
+  if(!r.sesi.buka){ pesanAnggota('Pertemuan sudah ditutup','Absensi lewat tautan ini tidak bisa dilakukan lagi. Hubungi pendidik bila kehadiran Anda belum tercatat.'); return; }
+  var L=r.lokasi||{};
+  if(L.mode==='kode') $('#mSub').textContent+=' · Siapkan kode kehadiran dari layar pendidik';
+  else if(L.wajib) $('#mSub').textContent+=' · Absen di '+L.tempat.join(' / ');
+  if(!r.terdaftar){ pesanAnggota('Wajah belum didaftarkan','Pendidik belum mendaftarkan wajah anggota kelas ini. Minta pendidik mendaftarkan wajah Anda lebih dulu.'); return; }
+  if(r.keamanan&&r.keamanan.gerak===false) $('#mPetunjuk').textContent='Kamera terbuka otomatis dan wajah Anda dikenali tanpa memilih nama. Izinkan akses lokasi dan kamera bila diminta. Hadap lurus ke kamera di tempat terang tanpa masker. Satu HP hanya untuk satu orang.';
+  $('#mPesan').hidden=true; $('#mAksi').hidden=false;
+  if(M.kodeAwal){ $('#mKode').value=M.kodeAwal; M.kodeAwal=''; $('#mKodeBox').hidden=false; kirimKode(); return; }
+  absenSaya();
+}
+function mintaKode(pesan){
+  var box=$('#mKodeBox'); box.hidden=false; $('#mKodeInfo').textContent=pesan||'';
+  setTimeout(function(){ try{ $('#mKode').focus(); }catch(e){} },50);
+}
+async function kirimKode(){
+  var inp=$('#mKode'),btn=$('#mKodeKirim'),info=$('#mKodeInfo'),angka=inp.value.replace(/\D/g,'');
+  if(btn.disabled) return;
+  if(angka.length!==4){ info.textContent='Kode terdiri dari 4 angka.'; return; }
+  btn.disabled=true; info.textContent='Memeriksa kode';
+  try{
+    await siapkanPerangkat();
+    var r=await api('cekKode',M.kode,angka,perangkat());
+    if(!r||!r.ok){ info.textContent=(r&&r.pesan)||'Kode tidak diterima.'; inp.select(); return; }
+    M.tiket=r.tiket; M.tiketSampai=Date.now()+((r.berlaku||300)-20)*1000;
+    $('#mKodeBox').hidden=true; inp.value=''; info.textContent='';
+    absenSaya();
+  }catch(e){ info.textContent='Gangguan jaringan. Coba lagi.'; }
+  finally{ btn.disabled=false; }
+}
+$('#mKodeKirim').addEventListener('click',kirimKode);
+$('#mKode').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); kirimKode(); } });
+$('#mKode').addEventListener('input',function(e){ var v=e.target.value.replace(/\D/g,'').slice(0,4); if(v!==e.target.value) e.target.value=v; if(v.length===4) kirimKode(); });
+async function absenSaya(){
+  var btn=$('#mPindai'),stat=$('#mStatus'); if(btn.disabled) return;
+  function status(t,err){ stat.textContent=t; stat.className='progress'+(err?' err':''); }
+  btn.disabled=true; status('');
+  muatMesin().catch(function(){});
+  try{
+    await siapkanPerangkat();
+    var L=M.info.lokasi||{},lok=null,adaTiket=!!M.tiket&&M.tiketSampai>Date.now();
+    if(L.perluKode&&!adaTiket){ status(''); mintaKode('Ketik 4 angka kode kehadiran yang tampil di layar pendidik.'); return; }
+    if(L.wajib&&!adaTiket){
+      if(M.lok&&Date.now()-M.lokWaktu<90000) lok=M.lok;
+      else {
+        status('Mencari sinyal GPS. Tunggu sampai 15 detik.');
+        try{ lok=await ambilLokasi(function(ak){ status('Mencari sinyal GPS, ketepatan sekarang sekitar '+ak+' m'); }); }
+        catch(err){
+          var pl=PESAN_LOKASI[err.message]||PESAN_LOKASI.LOKASI_GAGAL;
+          if(L.kodeCadangan){ status(pl,true); mintaKode('Atau ketik kode kehadiran yang tampil di layar pendidik.'); return; }
+          throw err;
+        }
+      }
+      var c=cekLokasiLokal(lok,L);
+      if(!c.ok){
+        M.lok=null; M.gagalGps++;
+        status(c.pesan+(!L.kodeCadangan&&M.gagalGps>=2?' Bila Anda sudah di tempat, minta pendidik memindai wajah Anda.':''),true);
+        if(L.kodeCadangan) mintaKode('Bila Anda sudah berada di tempat, ketik kode kehadiran yang tampil di layar pendidik.');
+        return;
+      }
+      M.lok=lok; M.lokWaktu=Date.now(); status('Lokasi sesuai: '+c.teks);
+    }
+    var gerak=!(M.info.keamanan&&M.info.keamanan.gerak===false);
+    var sampel=await kamera({mode:'absen',gerak:gerak,n:1,judul:'Pindai wajah Anda',foto:false});
+    status('Mencocokkan wajah');
+    var r=null;
+    for(var coba=0;coba<4;coba++){
+      r=await api('absenWajah',M.kode,sampel,perangkat(),lok,adaTiket?M.tiket:'');
+      if(r&&!r.ok&&r.ramai&&coba<3){ status('Server sedang ramai, mencoba lagi otomatis'); await jeda(2000+Math.random()*3000); continue; }
+      break;
+    }
+    if(r&&r.ok){ tampilSukses(r); return; }
+    status((r&&r.pesan)||'Tidak berhasil. Coba lagi.',true);
+    if(r&&r.perluKode) mintaKode('Ketik kode kehadiran yang tampil di layar pendidik, lalu pindai wajah lagi.');
+  }catch(e){
+    var k=e&&e.message;
+    if(k==='BATAL') status('Pindai dibatalkan. Ketuk Pindai wajah untuk mencoba lagi.');
+    else if(k==='KAMERA') status('Kamera tidak bisa dibuka. Izinkan akses kamera untuk halaman ini, atau buka tautan di Chrome atau Safari. Bila tetap gagal, minta pendidik memindai wajah Anda.',true);
+    else if(k==='MESIN') status('Mesin wajah gagal dimuat. Periksa internet, lalu coba lagi.',true);
+    else if(PESAN_LOKASI[k]) status(PESAN_LOKASI[k],true);
+    else if(bisaUlang(k)) status('Server sedang ramai atau internet lambat. Tunggu sebentar, lalu ketuk Pindai lagi.',true);
+    else status('Terjadi gangguan. Periksa internet lalu coba lagi.',true);
+  }finally{ btn.disabled=false; btn.textContent='Pindai lagi'; }
+}
+$('#mPindai').addEventListener('click',absenSaya);
+function tampilSukses(r){
+  $('#mAksi').hidden=true;
+  var s=$('#mSukses'); s.textContent=''; s.hidden=false;
+  var c=h('div',{class:'centang','aria-hidden':'true'}); c.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  s.appendChild(c);
+  s.appendChild(h('p',{class:'besar'},r.sudah?'Sudah tercatat hadir':'Hadir tercatat'));
+  s.appendChild(h('span',{class:'field'},'Dikenali sebagai'));
+  s.appendChild(h('p',{class:'besar'},r.nama));
+  if(r.nis) s.appendChild(h('p',{class:'nm'},'NIS/NIM '+r.nis));
+  s.appendChild(h('p',{class:'hint'},M.info.sesi.kelas+', pertemuan ke-'+M.info.sesi.ke+(r.jam?', pukul '+r.jam:'')+'.'+(r.lokasi?' Lokasi: '+r.lokasi+'.':'')));
+  s.appendChild(h('p',{class:'hint'},'Bukan nama Anda? Segera beri tahu pendidik agar dikoreksi. Gunakan HP ini untuk absen Anda sendiri saja.'));
+  window.scrollTo(0,0);
+}
+
+/* ---------- mulai ---------- */
+function mulai(){
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(String(window.API_URL||''))){
+    $('#muat').textContent=''; $('#muat').appendChild(h('div',{class:'card masuk'},h('h1',null,'Belum tersambung'),
+      h('p',{class:'hint'},'Buka index.html, cari baris var API_URL, lalu tempel URL aplikasi web Apps Script yang berakhiran /exec.')));
+    return;
+  }
+  var p='',k='',c='';
+  try{ var q=new URLSearchParams(location.search); p=q.get('p')||''; k=q.get('k')||''; c=q.get('c')||''; }catch(e){}
+  p=p.trim().toUpperCase(); k=k.trim().toUpperCase(); c=c.replace(/\D/g,'').slice(0,4);
+  if(c.length===4) M.kodeAwal=c;
+  if(c){ try{ history.replaceState(null,'',location.pathname+(k?'?k='+k:p?'?p='+p:'')); }catch(e){} }
+  if(k) mulaiSiswa(k,'kelas'); else if(p) mulaiSiswa(p,'sesi'); else mulaiGuru();
+}
+mulai();
+})();
+</script>
+</body>
+</html>
