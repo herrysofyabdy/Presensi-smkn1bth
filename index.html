@@ -173,6 +173,8 @@ td small{display:block;font-size:10px;font-weight:600;color:var(--muted);line-he
 .wmrow.lewat{opacity:.6}
 .wmrow.berikut{background:var(--paper);border-radius:10px;padding:10px;outline:2px solid var(--hadir)}
 .btn.wa{background:#1FAF38;border-color:#1FAF38;color:#fff;text-decoration:none}
+.tagkeg{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--paper);border:1px solid var(--line);color:var(--ink);margin-left:4px}
+.wmproses{border:1px solid var(--hadir);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
 .kambox .progress{color:#C9D1FF;font-size:15px;text-align:center;min-height:44px}
 .kambox .progress.err{color:#FFB4AC}
 .kambox .progress.ok{color:#9EF0BF}
@@ -240,8 +242,13 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
       </div>
       <div class="card">
         <h2>Buka pertemuan hari ini</h2>
-        <div class="inline"><select id="dKelas" aria-label="Kelas"></select><button type="button" class="btn primary" id="dBuka">Buka pertemuan</button></div>
-        <p class="hint">Untuk pertemuan di luar jadwal. Kelas yang punya jadwal dibuka otomatis; atur jadwal di menu Anggota, Jadwal &amp; tautan tetap.</p>
+        <div class="rowform">
+          <label for="dKelas">Kelas<select id="dKelas"></select></label>
+          <label for="dKegiatan">Kegiatan<select id="dKegiatan"><option value="">Pelajaran</option></select></label>
+        </div>
+        <div class="fgroup" id="dKetBox" hidden><label class="field" for="dKet">Nama program sekolah</label><input id="dKet" type="text" maxlength="40" placeholder="mis. Jumat Bersih, Literasi Pagi, Kerja Bakti"></div>
+        <div class="actions"><button type="button" class="btn primary" id="dBuka">Buka pertemuan</button></div>
+        <p class="hint">Untuk pertemuan di luar jadwal, termasuk Upacara Bendera, Yasinan, Senam, atau program sekolah. Kelas yang punya jadwal dibuka otomatis; atur jadwal di menu Anggota, Jadwal &amp; tautan tetap.</p>
       </div>
       <div class="card">
         <div class="listhead"><h2>Pertemuan hari ini</h2><button type="button" class="btn small" id="dSegar">Segarkan</button></div>
@@ -396,7 +403,7 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
       </div>
       <div class="card">
         <div class="listhead"><h2>Akun operator</h2><button type="button" class="btn small primary" id="opTambah">Tambah operator</button></div>
-        <p class="hint">Operator masuk dari halaman yang sama dengan nama pengguna dan kata sandinya sendiri. Ada dua jenis tugas: <b>Absensi</b> (memindai wajah peserta dan memotret foto bukti untuk siswa yang terkendala) dan <b>Kedisiplinan</b> (menulis catatan siswa dan mengirim rekap WA ke orang tua). Satu akun bisa diberi satu atau kedua tugas. Operator tidak bisa melihat rekap, mengubah anggota, atau mengubah pengaturan.</p>
+        <p class="hint">Operator masuk dari halaman yang sama dengan nama pengguna dan kata sandinya sendiri. Ada dua jenis tugas: <b>Absensi</b> (memindai wajah peserta dan memotret foto bukti untuk siswa yang terkendala) dan <b>Catatan &amp; WA</b> (membuat catatan siswa dan mengirim rekap WA ke orang tua, satu per satu atau sekali klik ke semua). Satu akun bisa diberi satu atau kedua tugas. Operator tidak bisa melihat rekap, mengubah anggota, atau mengubah pengaturan.</p>
         <ul class="plain" id="opDaftar"></ul>
       </div>
       <div class="card">
@@ -439,6 +446,8 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
         <h2>Kirim rekap WA ke orang tua (gratis)</h2>
         <p class="hint">Rekap kehadiran 7 hari dan catatan kedisiplinan dikirim dari WhatsApp HP ini, satu orang tua sekali ketuk.</p>
         <div class="inline"><select id="oWmKelas" aria-label="Kelas untuk kirim rekap WA"></select><button type="button" class="btn primary" id="oWmBuka">Buka daftar kirim</button></div>
+        <div class="actions"><button type="button" class="btn wa" id="oWmSemua" hidden>Kirim ke semua orang tua sekaligus</button></div>
+        <p class="hint" id="oWmSemuaKet"></p>
       </div>
       <div class="card" id="oCaraKartu">
         <h2>Cara memindai</h2>
@@ -562,6 +571,20 @@ function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){}}
 function tglPanjang(s){var p=String(s||'').split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d)?s:d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
 function tglPendek(s){return s.slice(8,10)+'/'+s.slice(5,7);}
+/** "Upacara Bendera" untuk kegiatan, "pertemuan ke-3" untuk pelajaran biasa. */
+function labelSesi(s,besar){ return s.kegiatan?s.kegiatan:(besar?'Pertemuan ke-':'pertemuan ke-')+s.ke; }
+function singkatKeg(g){ var j=String(g||'').split(':')[0]; return {'Upacara Bendera':'Upacara','Program Sekolah':'Program'}[j]||j; }
+var KEGIATAN_AWAL=['Upacara Bendera','Yasinan','Senam','Program Sekolah'];
+function daftarKegiatan(){ return (T.d&&T.d.kegiatan)||KEGIATAN_AWAL; }
+/** Pilihan kegiatan + kotak nama program (hanya untuk Program Sekolah). */
+function pilihKegiatan(id,nilai,ket){
+  var jenis=String(nilai||'').split(':')[0],isiKet=ket!=null?ket:(String(nilai||'').indexOf(':')>0?String(nilai).split(':').slice(1).join(':').trim():'');
+  var sel=h('select',{id:id},h('option',{value:''},'Pelajaran'),daftarKegiatan().map(function(k){return h('option',{value:k,selected:k===jenis},k);}));
+  var inp=h('input',{id:id+'Ket',type:'text',maxlength:'40',value:isiKet,placeholder:'mis. Jumat Bersih, Literasi Pagi'});
+  var box=h('div',{class:'fgroup',hidden:sel.value!=='Program Sekolah'},h('label',{class:'field',for:id+'Ket'},'Nama program sekolah'),inp);
+  sel.addEventListener('change',function(){ box.hidden=sel.value!=='Program Sekolah'; });
+  return {sel:sel,inp:inp,box:box,jenis:function(){return sel.value;},ket:function(){return sel.value==='Program Sekolah'?inp.value.trim():'';}};
+}
 function teksJarak(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km';}
 var toastTimer=null;
 function toast(msg){var t=$('#toast');t.textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.textContent='';},4500);}
@@ -1013,8 +1036,9 @@ function renderDasbor(){
       ? h('span',{class:'tag H'},'Hadir '+s.guruJam)
       : h('div',{class:'actions'},h('button',{type:'button',class:'btn small primary',onclick:function(e){absenGuru(s.kode,true,e.currentTarget);}},'Absen wajah'),
           h('button',{type:'button',class:'btn small',onclick:function(e){absenGuru(s.kode,false,e.currentTarget);}},'Tanpa wajah'));
-    ag.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),h('span',{class:'meta'},s.guru==='H'?'Tercatat lewat '+(VIA[s.guruVia]||'manual'):'Anda belum absen')),kanan));
+    ag.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', '+labelSesi(s)),h('span',{class:'meta'},s.guru==='H'?'Tercatat lewat '+(VIA[s.guruVia]||'manual'):'Anda belum absen')),kanan));
   });
+  var dk=$('#dKegiatan'); if(dk.options.length<2) daftarKegiatan().forEach(function(k){ dk.appendChild(h('option',{value:k},k)); });
   var jd=$('#dJadwal'); jd.textContent='';
   $('#dJadwalKartu').hidden=!(d.jadwalHariIni||[]).length;
   (d.jadwalHariIni||[]).forEach(function(j){
@@ -1023,7 +1047,7 @@ function renderDasbor(){
     if(j.kode) aksi=h('button',{type:'button',class:'btn small',onclick:function(){bukaSesi(j.kode,'dasbor');}},'Kelola');
     else if(j.status==='nanti') aksi=h('button',{type:'button',class:'btn small',onclick:function(e){ libur(j,false,e.currentTarget); }},'Liburkan');
     else if(j.status==='libur'&&!lewat(j.selesai)) aksi=h('button',{type:'button',class:'btn small',onclick:function(e){ libur(j,true,e.currentTarget); }},'Batalkan libur');
-    jd.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},j.kelas+' · '+j.mulai+'–'+j.selesai),h('span',{class:'meta'},ket)),
+    jd.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},j.kelas+' · '+(j.kegiatan?j.kegiatan+' · ':'')+j.mulai+'–'+j.selesai),h('span',{class:'meta'},ket)),
       h('div',{class:'actions'},j.status==='berlangsung'?h('span',{class:'chip ok'},'Dibuka'):null,aksi)));
   });
   $('#dJadwalInfo').textContent=(d.jadwalHariIni||[]).length?'Absensi terjadwal dibuka '+d.bukaLebihAwal+' menit sebelum jam mulai dan ditutup pada jam selesai. Liburkan bila hari ini tidak ada kelas.':'';
@@ -1031,7 +1055,7 @@ function renderDasbor(){
   if(!d.sesi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada pertemuan yang dibuka hari ini.'));
   d.sesi.forEach(function(s){
     ul.appendChild(h('li',null,
-      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.hadir+' dari '+s.total+' hadir'+(s.sumber==='jadwal'?' · terjadwal':''))),
+      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', '+labelSesi(s)),h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.hadir+' dari '+s.total+' hadir'+(s.sumber==='jadwal'?' · terjadwal':''))),
       h('div',{class:'actions'},h('span',{class:'chip '+(s.buka?'ok':'off')},s.buka?'Dibuka':(s.status==='buka'?'Selesai':'Ditutup')),
         h('button',{type:'button',class:'btn small',onclick:function(){bukaSesi(s.kode,'dasbor');}},'Kelola'))));
   });
@@ -1042,9 +1066,12 @@ async function libur(j,batal,btn){
   if(!batal&&!window.confirm('Liburkan '+j.kelas+' pukul '+j.mulai+' hari ini? Absensi tidak akan dibuka otomatis.')) return;
   await kerja(btn,async function(){ var r=await g('liburkan',j.kelasId,T.d.hariIni,j.mulai,batal); if(!hasilOk(r)) return; toast(batal?'Libur dibatalkan.':'Jadwal hari ini diliburkan.'); await muatDasbor(); renderDasbor(); });
 }
+$('#dKegiatan').addEventListener('change',function(e){ $('#dKetBox').hidden=e.target.value!=='Program Sekolah'; });
 $('#dBuka').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
   var id=$('#dKelas').value; if(!id) return;
-  var r=await g('bukaPertemuan',id); if(!hasilOk(r)) return;
+  var kg=$('#dKegiatan').value,kt=kg==='Program Sekolah'?$('#dKet').value.trim():'';
+  var r=await g('bukaPertemuan',id,kg,kt); if(!hasilOk(r)) return;
+  $('#dKegiatan').value=''; $('#dKet').value=''; $('#dKetBox').hidden=true;
   if(r.lama) toast('Pertemuan kelas ini sudah dibuka hari ini.');
   await bukaSesi(r.kode,'dasbor'); muatDasbor();
 }); });
@@ -1091,7 +1118,7 @@ function teksBukti(d){
 function renderSesi(){
   var d=T.sesi; if(!d) return; var s=d.sesi,kmn=d.keamanan||keamanan();
   d.tautan=tautanAnggota();
-  $('#sJudul').textContent=s.kelas+', pertemuan ke-'+s.ke;
+  $('#sJudul').textContent=s.kelas+', '+labelSesi(s)+(s.kegiatan?' (ke-'+s.ke+')':'');
   $('#sSub').textContent=tglPanjang(s.tanggal)+(s.jamMulai?' · pukul '+s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:''):'');
   var chip=$('#sChip'); chip.textContent=s.buka?'Dibuka':(s.status==='buka'?(s.hariIni?'Lewat jam selesai':'Sudah lewat hari'):'Ditutup'); chip.className='chip '+(s.buka?'ok':'off');
   $('#sBagi').hidden=!s.buka;
@@ -1162,13 +1189,15 @@ $('#sUbah').addEventListener('click',function(){
   var tgl=h('input',{id:'edTgl',type:'date',value:s.tanggal});
   var mulai=h('input',{id:'edMulai',type:'time',value:(s.jamMulai||'').replace('.',':')});
   var selesai=h('input',{id:'edSelesai',type:'time',value:(s.jamSelesai||'').replace('.',':')});
+  var kg=pilihKegiatan('edKeg',s.kegiatan);
   bukaLembar('Ubah pertemuan',h('div',{class:'view'},
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edKeg'},'Kegiatan'),kg.sel),kg.box,
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edKe'},'Pertemuan ke'),ke),
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edTgl'},'Tanggal'),tgl),
     h('div',{class:'rowform'},h('label',{for:'edMulai'},'Jam mulai',mulai),h('label',{for:'edSelesai'},'Jam selesai',selesai)),
     h('p',{class:'hint'},'Bila tanggal diubah ke hari lain, tautan anggota tidak bisa dipakai lagi. Kehadiran tetap bisa dicatat dari akun pendidik, lewat tombol H, S, I, A atau pindai wajah.'),
     h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
-      var r=await g('ubahPertemuan',T.kode,ke.value,tgl.value,mulai.value,selesai.value); if(!hasilOk(r)) return;
+      var r=await g('ubahPertemuan',T.kode,ke.value,tgl.value,mulai.value,selesai.value,kg.jenis(),kg.ket()); if(!hasilOk(r)) return;
       tutupLembar(); toast('Pertemuan diperbarui.'); T.rekap=null; await segarkanSemua();
     }); }},'Simpan'))));
 });
@@ -1236,7 +1265,7 @@ function putarKode(){
 }
 async function bukaLayarKode(){
   var d=T.sesi; if(!d) return;
-  $('#lkKelas').textContent=d.sesi.kelas+' · Pertemuan ke-'+d.sesi.ke;
+  $('#lkKelas').textContent=d.sesi.kelas+' · '+labelSesi(d.sesi,true);
   $('#lkAngka').textContent='····'; $('#lkQr').textContent=''; LK.tampil='';
   $('#layarKode').hidden=false;
   try{ if(navigator.wakeLock&&navigator.wakeLock.request) LK.kunciLayar=await navigator.wakeLock.request('screen'); }catch(e){}
@@ -1339,16 +1368,27 @@ $('#aJadwal').addEventListener('click',function(e){ kerja(e.currentTarget,async 
   function url(){ return location.origin+location.pathname+'?k='+kode; }
   var inp=h('input',{id:'edTautan',type:'text',readonly:true,value:url(),'aria-label':'Tautan tetap kelas'});
   var wa=h('a',{class:'btn',target:'_blank',rel:'noopener'},'Kirim lewat WhatsApp');
-  function perbaruiWa(){ wa.href='https://wa.me/?text='+encodeURIComponent('Tautan absensi wajah kelas '+k.nama+'. Simpan tautan ini; absensi terbuka otomatis sesuai jadwal'+(slot.length?' ('+slot.map(function(s){return HARI[s.hari]+' '+s.mulai+'–'+s.selesai;}).join(', ')+')':'')+'. Buka tautan dengan HP Anda sendiri lalu pindai wajah Anda: '+url()); }
+  function labelSlot(s){ return s.kegiatan?s.kegiatan+(s.ket?': '+s.ket:''):''; }
+  function perbaruiWa(){ wa.href='https://wa.me/?text='+encodeURIComponent('Tautan absensi wajah kelas '+k.nama+'. Simpan tautan ini; absensi terbuka otomatis sesuai jadwal'+(slot.length?' ('+slot.map(function(s){return HARI[s.hari]+' '+s.mulai+'–'+s.selesai+(s.kegiatan?' '+labelSlot(s):'');}).join(', ')+')':'')+'. Buka tautan dengan HP Anda sendiri lalu pindai wajah Anda: '+url()); }
   var daftar=h('ul',{class:'plain'});
   function renderSlot(){
     daftar.textContent='';
     if(!slot.length) daftar.appendChild(h('li',{class:'empty'},'Belum ada jadwal. Tambahkan hari dan jam pelajaran di bawah.'));
-    slot.forEach(function(s,i){ daftar.appendChild(h('li',null,h('span',{class:'nm'},HARI[s.hari]+', '+s.mulai+'–'+s.selesai),
-      h('button',{type:'button',class:'btn small danger',onclick:function(){ slot.splice(i,1); renderSlot(); perbaruiWa(); }},'Hapus'))); });
+    slot.forEach(function(s,i){ daftar.appendChild(h('li',null,h('span',{class:'nm'},HARI[s.hari]+', '+s.mulai+'–'+s.selesai,s.kegiatan?h('span',{class:'tagkeg'},labelSlot(s)):null),
+      h('button',{type:'button',class:'btn small danger',onclick:function(ev){
+        if(s.kegiatan&&window.confirm('Hapus '+labelSlot(s)+' '+HARI[s.hari]+' '+s.mulai+' dari SEMUA kelas juga?\n\nOK = hapus dari semua kelas. Batal = hapus dari kelas ini saja.')){
+          kerja(ev.currentTarget,async function(){ var x=await g('jadwalSemuaKelas',s,true); if(!hasilOk(x)) return; slot.splice(slot.indexOf(s),1); renderSlot(); perbaruiWa(); toast(labelSlot(s)+' dihapus dari '+x.kelas+' kelas.'); });
+          return;
+        }
+        slot.splice(i,1); renderSlot(); perbaruiWa(); }},'Hapus'))); });
   }
   var hari=h('select',{id:'edHari'},HARI.slice(1).map(function(n,i){return h('option',{value:String(i+1)},n);}));
   var mulai=h('input',{id:'edJMulai',type:'time',value:'08:00'}),selesai=h('input',{id:'edJSelesai',type:'time',value:'09:30'});
+  var kg=pilihKegiatan('edJKeg','');
+  var semua=h('input',{type:'checkbox',id:'edJSemua'}),semuaBox=h('label',{class:'check',for:'edJSemua',hidden:true},semua,'Tambahkan juga ke semua kelas (kegiatan seluruh sekolah)');
+  // jam yang lazim untuk tiap kegiatan; bisa diubah
+  var LAZIM={'Upacara Bendera':[1,'07:00','07:45'],'Yasinan':[5,'07:00','08:00'],'Senam':[5,'07:00','08:00'],'Program Sekolah':[6,'07:00','08:00']};
+  kg.sel.addEventListener('change',function(){ var v=kg.sel.value,l=LAZIM[v]; semuaBox.hidden=!v; semua.checked=!!v; if(l){ hari.value=String(l[0]); mulai.value=l[1]; selesai.value=l[2]; } });
   var alpa=h('input',{type:'checkbox',id:'edAlpa',checked:r.alpa});
   var info=h('p',{class:'hint'},r.berikut?'Absensi berikutnya: '+r.berikut+'.':'');
   renderSlot(); perbaruiWa();
@@ -1362,13 +1402,27 @@ $('#aJadwal').addEventListener('click',function(e){ kerja(e.currentTarget,async 
     h('p',{class:'hint'},'Bagikan sekali saja, misalnya disematkan di grup kelas. Saat ada pertemuan yang dibuka, tautan ini langsung membuka kamera absen; di luar jam itu anggota melihat jadwal berikutnya.'),
     h('h2',null,'Jadwal mingguan'),
     daftar,
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'edJKeg'},'Kegiatan'),kg.sel),kg.box,
     h('div',{class:'slotbaru'},h('label',{for:'edHari'},'Hari',hari),h('label',{for:'edJMulai'},'Mulai',mulai),h('label',{for:'edJSelesai'},'Selesai',selesai)),
-    h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(){
+    semuaBox,
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(ev){
       var m=mulai.value.replace(':','.'),s=selesai.value.replace(':','.');
       if(!m||!s){ toast('Isi jam mulai dan jam selesai.'); return; }
       if(s<=m){ toast('Jam selesai harus setelah jam mulai.'); return; }
-      slot.push({hari:Number(hari.value),mulai:m,selesai:s});
-      slot.sort(function(a,b){return a.hari-b.hari||(a.mulai<b.mulai?-1:1);}); renderSlot(); perbaruiWa();
+      var baru={hari:Number(hari.value),mulai:m,selesai:s};
+      if(kg.jenis()){ baru.kegiatan=kg.jenis(); if(kg.ket()) baru.ket=kg.ket(); }
+      var tumpuk=slot.some(function(x){ return x.hari===baru.hari&&baru.mulai<x.selesai&&x.mulai<baru.selesai; });
+      function masukkan(){ if(!tumpuk){ slot.push(baru); slot.sort(function(a,b){return a.hari-b.hari||(a.mulai<b.mulai?-1:1);}); } renderSlot(); perbaruiWa(); }
+      if(baru.kegiatan&&semua.checked){
+        kerja(ev.currentTarget,async function(){
+          var x=await g('jadwalSemuaKelas',baru,false); if(!hasilOk(x)) return;
+          masukkan();
+          toast(x.label+' ditambahkan ke '+x.kelas+' kelas'+(x.dilewati.length?'. Dilewati karena jamnya bertumpuk: '+x.dilewati.slice(0,8).join(', ')+(x.dilewati.length>8?', dan '+(x.dilewati.length-8)+' lainnya':''):'')+'.');
+        });
+        return;
+      }
+      if(tumpuk){ toast('Jam itu bertumpuk dengan jadwal lain di hari yang sama.'); return; }
+      masukkan();
     }},'Tambah ke jadwal')),
     h('label',{class:'check',for:'edAlpa'},alpa,'Saat jam selesai, tandai anggota yang belum absen sebagai Alpa'),
     h('p',{class:'hint'},'Absensi dibuka otomatis 15 menit sebelum jam mulai dan ditutup pada jam selesai. Hari libur bisa diliburkan dari Dasbor.'),
@@ -1452,7 +1506,7 @@ async function muatLogWa(){
     var x=r.ringkas;
     if(!x){ box.appendChild(h('p',{class:'hint'},'Belum pernah ada pengiriman.')); return; }
     box.appendChild(h('span',{class:'field'},'Pengiriman terakhir'));
-    box.appendChild(h('p',{class:'nm'},tglJam(x.dibuat)+' · '+(x.sumber==='otomatis'?'otomatis':'manual')+' · rekap '+x.periode));
+    box.appendChild(h('p',{class:'nm'},tglJam(x.dibuat)+' · '+(x.sumber==='otomatis'?'otomatis':x.sumber==='operator'?'sekali klik oleh '+(x.oleh||'operator'):'manual')+' · rekap '+x.periode+(x.sudahManual?' · '+x.sudahManual+' sudah dikirimi sebelumnya, dilewati':'')));
     box.appendChild(h('div',{class:'tiles'},
       h('div',{class:'tile tH'},h('b',null,String(x.terkirim||0)),h('span',null,'Terkirim')),
       h('div',{class:'tile tA'},h('b',null,String(x.gagal||0)),h('span',null,'Gagal')),
@@ -1540,7 +1594,7 @@ function renderRekap(){
   $('#rSheet').disabled=!ns;
   if(!ns) return;
   var tb=h('table',null,h('thead',null,h('tr',null,h('th',{scope:'col'},'No'),h('th',{class:'l',scope:'col'},'Nama'),
-    d.sesi.map(function(s){return h('th',{scope:'col'},h('button',{type:'button',title:'Buka daftar hadir pertemuan ke-'+s.ke,onclick:function(){ kerja(null,function(){return bukaSesi(s.kode,'rekap');}); }},'P'+s.ke,h('br'),tglPendek(s.tanggal)));}),
+    d.sesi.map(function(s){return h('th',{scope:'col'},h('button',{type:'button',title:'Buka daftar hadir '+labelSesi(s),onclick:function(){ kerja(null,function(){return bukaSesi(s.kode,'rekap');}); }},s.kegiatan?singkatKeg(s.kegiatan):'P'+s.ke,h('br'),tglPendek(s.tanggal)));}),
     ['H','S','I','A','%'].map(function(c){return h('th',{scope:'col'},c);}))));
   var body=h('tbody');
   d.baris.forEach(function(b){
@@ -1951,7 +2005,7 @@ document.addEventListener('visibilitychange',function(){
 function renderWaManual(awal,gulir){
   var d=WM.d; if(!d) return;
   var siap=d.siswa.filter(function(x){return x.pesan;}),sudah=siap.filter(function(x){return x.terkirim;}).length,next=siswaBerikut();
-  var lalu=geserTgl(d.awal,-1),kini=d.akhir===jamLokal().slice(0,10);
+  var lalu=geserTgl(d.awal,-1),kini=d.kini!=null?d.kini:d.akhir===jamLokal().slice(0,10);
   var periode=h('select',{id:'wmPeriode','aria-label':'Periode rekap'},
     h('option',{value:''},kini?'7 hari terakhir':'Sampai hari ini'),
     h('option',{value:lalu},'7 hari sebelumnya ('+tglPanjang(geserTgl(lalu,-6)).replace(/^\w+, /,'')+' – '+tglPanjang(lalu).replace(/^\w+, /,'')+')'));
@@ -1960,6 +2014,28 @@ function renderWaManual(awal,gulir){
   periode.addEventListener('change',function(e){ bukaWaManual(WM.kelasId,e.target.value,null); });
   var tombolNext=next?h('a',{class:'btn wa lebar',href:tautanWa(next.nomor,next.pesan),target:'_blank',rel:'noopener',onclick:function(){ var x=next; setTimeout(function(){ tandaiLokal(x); renderWaManual(false,true); },300); }},'Kirim ke berikutnya: '+next.nama)
     :h('p',{class:'progress ok'},siap.length?'Semua rekap kelas ini sudah dikirim untuk periode ini.':'Tidak ada rekap yang bisa dikirim pada periode ini.');
+  var belum=siap.filter(function(x){return !x.terkirim;}).length,kini2=kini;
+  var sekaliKlik=null;
+  if(d.proses&&d.proses.total){
+    var pr=d.proses;
+    sekaliKlik=h('div',{class:'wmproses',role:'status'},h('span',{class:'nm'},pr.selesai?'Kirim otomatis selesai':'Sedang dikirim otomatis lewat '+(pr.layanan==='cloud'?'Cloud API':'Fonnte')+'…'),
+      h('span',{class:'meta'},pr.terkirim+' terkirim · '+pr.gagal+' gagal · '+pr.antre+' menunggu · dimulai '+String(pr.dibuat||'').slice(11,16).replace(':','.')+' oleh '+pr.oleh),
+      pr.gagal?h('span',{class:'meta'},'Yang gagal bisa dikirim ulang satu per satu dengan tombol Kirim di bawah.'):null);
+    if(!pr.selesai) pantauWm();
+  }
+  if((!d.proses||!d.proses.total||d.proses.selesai)&&kini2&&belum&&d.gateway&&d.gateway.ada){
+    var lama0=sekaliKlik;
+    sekaliKlik=h('div',{class:'view',style:'gap:8px'},lama0,h('button',{type:'button',class:'btn wa lebar',onclick:function(e){
+      if(!window.confirm('Kirim rekap ke '+belum+' orang tua '+d.kelas+' yang belum dikirimi, sekaligus lewat '+d.gateway.layanan+'?\n\nPesan dikirim otomatis bergantian beberapa detik per pesan.')) return;
+      kerja(e.currentTarget,async function(){
+        var r=await g('kirimWaSemua',WM.kelasId); if(!hasilOk(r)) return;
+        toast(r.ringkas.total?r.ringkas.total+' rekap masuk antrean dan mulai dikirim dalam ±30 detik.':'Tidak ada rekap yang perlu dikirim.');
+        await bukaWaManual(WM.kelasId,WM.akhir,null);
+      });
+    }},'Kirim ke semua orang tua sekaligus ('+belum+')'));
+  } else if(!sekaliKlik&&kini2&&belum&&d.gateway&&!d.gateway.ada){
+    sekaliKlik=h('p',{class:'hint'},d.gateway.alasan);
+  }
   var ul=h('ul',{class:'plain wmdaftar'});
   d.siswa.forEach(function(x){
     var kelasBaris='wmrow'+(x.terkirim?' terkirim':'')+(!x.pesan?' lewat':'')+(next&&next.id===x.id?' berikut':'');
@@ -1967,7 +2043,7 @@ function renderWaManual(awal,gulir){
     var li=h('li',{class:kelasBaris,'data-id':x.id},
       h('div',{class:'who'},h('span',{class:'nm'},x.nama),
         h('span',{class:'meta'},x.pesan?ringkas+' · '+x.nomor.replace(/^62/,'0'):x.alasan),
-        x.terkirim?h('span',{class:'meta'},'Terkirim '+x.terkirim.slice(11,16).replace(':','.')+(x.terkirim.slice(0,10)!==jamLokal().slice(0,10)?' ('+tglPanjang(x.terkirim.slice(0,10)).replace(/^\w+, /,'')+')':'')+(x.oleh?' oleh '+x.oleh:'')):null));
+        x.terkirim?h('span',{class:'meta'},'Terkirim '+x.terkirim.slice(11,16).replace(':','.')+(x.terkirim.slice(0,10)!==(d.hariIni||jamLokal().slice(0,10))?' ('+tglPanjang(x.terkirim.slice(0,10)).replace(/^\w+, /,'')+')':'')+(x.oleh?' oleh '+x.oleh:'')):null));
     if(x.pesan){
       var pre=h('p',{class:'contohwa',hidden:WM.buka!==x.id},x.pesan);
       li.appendChild(h('div',{class:'actions'},
@@ -1983,6 +2059,7 @@ function renderWaManual(awal,gulir){
     h('div',{class:'fgroup'},h('label',{class:'field',for:'wmPeriode'},'Periode · '+d.periode),periode),
     h('div',{class:'listhead'},h('span',{class:'nm'},sudah+' dari '+siap.length+' orang tua sudah dikirimi'),h('span',{class:'meta'},d.siswa.length-siap.length?(d.siswa.length-siap.length)+' dilewati':'')),
     h('div',{class:'wmbar','aria-hidden':'true'},h('span',{style:'width:'+(siap.length?Math.round(sudah/siap.length*100):0)+'%'})),
+    sekaliKlik,
     tombolNext,
     h('p',{class:'hint'},'Ketuk Kirim, WhatsApp terbuka dengan pesan sudah terisi, lalu tekan tombol kirim di WhatsApp dan kembali ke sini. Beri jeda beberapa detik antarpesan, dan minta orang tua menyimpan nomor Anda agar WhatsApp tidak menganggapnya spam.'),
     ul);
@@ -1990,6 +2067,25 @@ function renderWaManual(awal,gulir){
   else { var b=$('#dlgIsi'),y=b.scrollTop; b.textContent=''; b.appendChild(isi); b.scrollTop=y; }
   if(gulir&&next){ var el=document.querySelector('#dlgIsi .wmrow.berikut'); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'center'}); }catch(e){} }
 }
+var pantauWmTimer=null;
+/** Selama kirim otomatis berjalan, daftar diperbarui tiap 15 detik. */
+function pantauWm(){
+  if(pantauWmTimer) return;
+  pantauWmTimer=setTimeout(async function(){
+    pantauWmTimer=null;
+    if(!WM.d||!dlg.open||!$('#dlgIsi .wmdaftar')||document.hidden) return;
+    try{ var r=await g('waManual',WM.kelasId,WM.akhir); if(r&&r.ok&&dlg.open&&$('#dlgIsi .wmdaftar')){ WM.d=r; renderWaManual(false); } }catch(e){}
+  },15000);
+}
+$('#oWmSemua').addEventListener('click',function(e){
+  var n=(O.d.kelasWa||[]).length;
+  if(!window.confirm('Kirim rekap 7 hari ke semua orang tua di '+n+' kelas yang Anda pegang, sekaligus?\n\nOrang tua yang sudah dikirimi minggu ini dilewati. Pesan dikirim otomatis bergantian beberapa detik per pesan.')) return;
+  kerja(e.currentTarget,async function(){
+    var r=await g('kirimWaSemua',''); if(!hasilOk(r)) return;
+    var rk=r.ringkas;
+    toast(rk.total?rk.total+' rekap masuk antrean dan mulai dikirim dalam ±30 detik'+(rk.sudahManual?' ('+rk.sudahManual+' sudah dikirimi, dilewati)':'')+'.':'Tidak ada rekap yang perlu dikirim'+(rk.sudahManual?'; '+rk.sudahManual+' orang tua sudah dikirimi minggu ini':'')+'.');
+  });
+});
 function salinPesan(t){
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ toast('Pesan disalin. Tempel di chat WhatsApp orang tua.'); },function(){ toast('Ketuk Lihat pesan, lalu tekan lama teksnya untuk menyalin.'); }); return; } }catch(e){}
   toast('Ketuk Lihat pesan, lalu tekan lama teksnya untuk menyalin.');
@@ -2021,14 +2117,14 @@ async function muatOperatorDiam(){ try{ var r=await g('operatorInfo'); if(r&&r.o
 function renderOperator(){
   var d=O.d; if(!d) return;
   var tg=tugasSaya(),absen=tg.indexOf('absen')>=0,cat=tg.indexOf('catatan')>=0;
-  $('#oNama').textContent=(d.peran==='operator'?'Operator '+labelTugas(tg).toLowerCase()+': ':'Pendidik: ')+d.nama+(d.sekolah?' · '+d.sekolah:'');
+  $('#oNama').textContent=(d.peran==='operator'?(absen&&cat?'Operator: ':absen?'Operator absensi: ':'Operator catatan & WA: '):'Pendidik: ')+d.nama+(d.sekolah?' · '+d.sekolah:'');
   $('#oSesiKartu').hidden=!absen; $('#oCaraKartu').hidden=!absen; $('#oCatKartu').hidden=!cat;
   $('#oTgl').textContent=tglPanjang(d.hariIni);
   var ul=$('#oSesi'); ul.textContent='';
   if(!d.sesi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada pertemuan yang dibuka. Pertemuan terjadwal terbuka otomatis 15 menit sebelum jam mulai; pertemuan lain dibuka oleh pendidik. Daftar ini diperbarui sendiri tiap 30 detik.'));
   d.sesi.forEach(function(s){
     ul.appendChild(h('li',null,
-      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),
+      h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', '+labelSesi(s)),
         h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.wajah+' dari '+s.total+' wajah terdaftar'),
         h('span',{class:'angka'},s.hadir+' / '+s.total+' hadir')),
       h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',disabled:!s.wajah,onclick:function(e){ pindaiOperator(s,e.currentTarget); }},'Mulai pindai'),
@@ -2037,6 +2133,8 @@ function renderOperator(){
   $('#oKet').textContent=d.kelasBoleh&&d.kelasBoleh.length?'Akun ini hanya untuk kelas: '+d.kelasBoleh.join(', ')+'.':'';
   isiPilihKelas($('#oWmKelas'),d.kelasWa||[]); isiPilihKelas($('#oCatKelas'),d.kelasWa||[]);
   $('#oWmKartu').hidden=!(cat&&d.kelasWa&&d.kelasWa.length); $('#oCatKartu').hidden=!(cat&&d.kelasWa&&d.kelasWa.length);
+  $('#oWmSemua').hidden=!d.waGateway;
+  $('#oWmSemuaKet').textContent=d.waGateway?'Sekali klik: rekap semua kelas yang Anda pegang dikirim otomatis lewat layanan WA sekolah, bergantian beberapa detik per pesan. Orang tua yang sudah dikirimi minggu ini dilewati.':'Kirim sekali klik ke semua orang tua aktif bila pendidik sudah mengisi token Fonnte (paket gratis bisa) di menu Akun.';
 }
 /** Tugas akun yang sedang masuk: pendidik memegang semuanya. */
 function tugasSaya(){ return O.d&&!$('#layarOperator').hidden&&O.d.peran==='operator'&&O.d.tugas&&O.d.tugas.length?O.d.tugas:['absen','catatan']; }
@@ -2049,7 +2147,7 @@ async function pindaiOperator(s,btn){
   siapkanBunyi();
   O.pindai=true;
   await kerja(btn,async function(){
-    var hasil=await kamera({judul:s.kelas+' · pertemuan ke-'+s.ke,foto:false,balik:true,kios:true,terus:async function(d){
+    var hasil=await kamera({judul:s.kelas+' · '+labelSesi(s),foto:false,balik:true,kios:true,terus:async function(d){
       var r=await g('absenWajahOperator',s.kode,[d]);
       if(r&&r.ok) return {ok:true,judul:r.nama,teks:(r.sudah?'Sudah hadir: ':'Hadir: ')+r.nama+(r.jam?' · '+r.jam:'')+' ('+r.hadir+' dari '+r.total+')'};
       return {ok:false,ulang:!!(r&&r.ramai),teks:(r&&r.pesan)||'Wajah tidak dikenali.'};
@@ -2079,8 +2177,8 @@ function renderOperatorAkun(){
       h('div',{class:'actions'},h('button',{type:'button',class:'btn small',onclick:function(){ lembarOperator(o); }},'Ubah'))));
   });
 }
-var LABEL_TUGAS={absen:'Absensi (pindai wajah & foto bukti)',catatan:'Kedisiplinan (catatan & WA orang tua)'};
-function labelTugas(t){ t=t&&t.length?t:['absen','catatan']; return t.length>1?'Absensi + Kedisiplinan':t[0]==='absen'?'Absensi':'Kedisiplinan'; }
+var LABEL_TUGAS={absen:'Absensi (pindai wajah & foto bukti absen)',catatan:'Catatan & WA orang tua (catatan siswa, kirim WA satu per satu atau sekali klik ke semua)'};
+function labelTugas(t){ t=t&&t.length?t:['absen','catatan']; return t.length>1?'Absensi + Catatan & WA':t[0]==='absen'?'Absensi':'Catatan & WA'; }
 function lembarOperator(o){
   var baru=!o; o=o||{nama:'',user:'',kelas:[],aktif:true,tugas:['absen']};
   var tg=o.tugas&&o.tugas.length?o.tugas:['absen','catatan'];
@@ -2096,7 +2194,7 @@ function lembarOperator(o){
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpSandi'},baru?'Kata sandi':'Kata sandi baru'),sandi),
     h('span',{class:'field'},'Tugas operator'),
     h('div',{class:'view',style:'gap:6px'},tugasCek),
-    h('p',{class:'hint'},'Absensi: hanya pindai wajah dan foto bukti absen. Kedisiplinan: hanya catatan siswa dan kirim rekap WA ke orang tua. Untuk dua petugas terpisah, buat dua akun dengan satu tugas masing-masing.'),
+    h('p',{class:'hint'},'Absensi: hanya pindai wajah dan foto bukti absen. Catatan & WA: hanya membuat catatan siswa dan mengirim rekap WA ke orang tua, termasuk kirim sekali klik ke semua orang tua. Untuk petugas terpisah, buat akun dengan satu tugas masing-masing.'),
     h('span',{class:'field'},'Kelas yang dipegang'),
     h('p',{class:'hint'},'Bila tidak ada yang dicentang, operator memegang semua kelas.'),
     h('div',{class:'view',style:'gap:6px'},cek),
@@ -2149,7 +2247,7 @@ async function mulaiSiswa(kode,jenis,diam){
   M.info=r;
   muatMesin().catch(function(){});
   $('#mKelas').textContent='Absensi '+r.sesi.kelas;
-  $('#mSub').textContent=['Pertemuan ke-'+r.sesi.ke,tglPanjang(r.sesi.tanggal)+(r.sesi.jamMulai?', pukul '+r.sesi.jamMulai+(r.sesi.jamSelesai?'–'+r.sesi.jamSelesai:''):''),r.pendidik?'Pendidik: '+r.pendidik:'',r.sekolah].filter(Boolean).join(' · ');
+  $('#mSub').textContent=[labelSesi(r.sesi,true),tglPanjang(r.sesi.tanggal)+(r.sesi.jamMulai?', pukul '+r.sesi.jamMulai+(r.sesi.jamSelesai?'–'+r.sesi.jamSelesai:''):''),r.pendidik?'Pendidik: '+r.pendidik:'',r.sekolah].filter(Boolean).join(' · ');
   if(!r.sesi.buka){ pesanAnggota('Pertemuan sudah ditutup','Absensi lewat tautan ini tidak bisa dilakukan lagi. Hubungi pendidik bila kehadiran Anda belum tercatat.'); return; }
   var L=r.lokasi||{};
   if(L.mode==='kode') $('#mSub').textContent+=' · Siapkan kode kehadiran dari layar pendidik';
@@ -2243,7 +2341,7 @@ function tampilSukses(r){
   s.appendChild(h('span',{class:'field'},'Dikenali sebagai'));
   s.appendChild(h('p',{class:'besar'},r.nama));
   if(r.nis) s.appendChild(h('p',{class:'nm'},'NIS/NIM '+r.nis));
-  s.appendChild(h('p',{class:'hint'},M.info.sesi.kelas+', pertemuan ke-'+M.info.sesi.ke+(r.jam?', pukul '+r.jam:'')+'.'+(r.lokasi?' Lokasi: '+r.lokasi+'.':'')));
+  s.appendChild(h('p',{class:'hint'},M.info.sesi.kelas+', '+labelSesi(M.info.sesi)+(r.jam?', pukul '+r.jam:'')+'.'+(r.lokasi?' Lokasi: '+r.lokasi+'.':'')));
   s.appendChild(h('p',{class:'hint'},'Bukan nama Anda? Segera beri tahu pendidik agar dikoreksi. Gunakan HP ini untuk absen Anda sendiri saja.'));
   window.scrollTo(0,0);
 }
