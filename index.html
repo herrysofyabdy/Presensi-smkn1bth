@@ -165,6 +165,14 @@ td small{display:block;font-size:10px;font-weight:600;color:var(--muted);line-he
 .catitem{display:flex;flex-direction:column;gap:4px;padding:10px 0}
 .catitem + .catitem{border-top:1px solid var(--line)}
 .carisiswa{max-height:50vh;overflow:auto}
+.wmbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.wmbar span{display:block;height:100%;background:var(--hadir);transition:width .3s}
+.wmrow{display:flex;flex-direction:column;gap:6px;padding:10px 0}
+.wmrow + .wmrow{border-top:1px solid var(--line)}
+.wmrow.terkirim .nm::after{content:" ✓";color:var(--hadir)}
+.wmrow.lewat{opacity:.6}
+.wmrow.berikut{background:var(--paper);border-radius:10px;padding:10px;outline:2px solid var(--hadir)}
+.btn.wa{background:#1FAF38;border-color:#1FAF38;color:#fff;text-decoration:none}
 .kambox .progress{color:#C9D1FF;font-size:15px;text-align:center;min-height:44px}
 .kambox .progress.err{color:#FFB4AC}
 .kambox .progress.ok{color:#9EF0BF}
@@ -305,7 +313,7 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
         </div>
         <p class="hint" id="rKepala"></p>
         <div class="tablewrap" id="rWrap"></div>
-        <div class="actions"><button type="button" class="btn primary" id="rSheet">Buat rekap di Google Sheets</button><a class="btn" id="rBuka" target="_blank" rel="noopener" hidden>Buka rekap</a><a class="btn" id="rBukaCat" target="_blank" rel="noopener" hidden>Buka catatan</a></div>
+        <div class="actions"><button type="button" class="btn primary" id="rSheet">Buat rekap di Google Sheets</button><a class="btn" id="rBuka" target="_blank" rel="noopener" hidden>Buka rekap</a><a class="btn" id="rBukaCat" target="_blank" rel="noopener" hidden>Buka catatan</a><button type="button" class="btn" id="rWa">Kirim rekap WA ke orang tua</button></div>
         <p class="hint">Huruf kecil di bawah status adalah jam perekaman (WIB). Ketuk judul kolom pertemuan untuk membuka dan mengoreksi daftar hadirnya. Rekap di Google Sheets bisa dicetak atau diunduh sebagai Excel dan PDF, dan catatan kedisiplinan ditulis ke lembar "Catatan &lt;kelas&gt;".</p>
       </div>
       <div class="card">
@@ -347,9 +355,14 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
         <ul class="plain" id="lHasil" hidden></ul>
         <p class="hint">Daftarkan lokasi saat Anda berdiri di tengah ruang kelas atau gedung. Untuk memakai lokasi berbeda per kelas, pilih lokasinya di menu Anggota, Ubah kelas.</p>
       </div>
+      <div class="card" id="wmKartu">
+        <div class="listhead"><h2>Kirim rekap WA manual (gratis)</h2></div>
+        <p class="hint">Tanpa token dan tanpa biaya. Aplikasi menyusun rekap 7 hari tiap siswa (termasuk catatan kedisiplinan), lalu Anda mengetuk Kirim satu per satu: WhatsApp di HP ini terbuka dengan pesan sudah terisi, tinggal tekan kirim. Bisa dibagi ke wali kelas atau operator; tanda "terkirim" terlihat oleh semua petugas.</p>
+        <div class="inline"><select id="wmKelas" aria-label="Kelas untuk kirim manual"></select><button type="button" class="btn primary" id="wmBuka">Buka daftar kirim</button></div>
+      </div>
       <div class="card" id="waKartu">
-        <div class="listhead"><h2>Rekap WhatsApp orang tua</h2><span class="chip" id="waChip"></span></div>
-        <p class="hint">Setiap minggu, rekap kehadiran 7 hari terakhir tiap anggota dikirim otomatis ke nomor WA orang tua yang terdaftar. Nomor diisi di menu Anggota. Pengiriman memakai layanan WhatsApp yang Anda pilih; tokennya disimpan di server dan tidak tampil lagi di sini.</p>
+        <div class="listhead"><h2>Rekap WhatsApp otomatis</h2><span class="chip" id="waChip"></span></div>
+        <p class="hint">Setiap minggu, rekap kehadiran 7 hari terakhir tiap anggota dikirim otomatis ke nomor WA orang tua yang terdaftar. Nomor diisi di menu Anggota. Pengiriman memakai layanan WhatsApp yang Anda pilih; tokennya disimpan di server dan tidak tampil lagi di sini. Tidak memakai layanan berbayar? Pakai kartu Kirim rekap WA manual di atas dan biarkan Kirim otomatis Nonaktif.</p>
         <div class="rowform">
           <label for="waAktif">Kirim otomatis<select id="waAktif"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label>
           <label for="waLayanan">Layanan<select id="waLayanan"><option value="fonnte">Fonnte</option><option value="cloud">WhatsApp Cloud API (Meta)</option></select></label>
@@ -383,7 +396,7 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
       </div>
       <div class="card">
         <div class="listhead"><h2>Akun operator</h2><button type="button" class="btn small primary" id="opTambah">Tambah operator</button></div>
-        <p class="hint">Operator masuk dari halaman yang sama dengan nama pengguna dan kata sandinya sendiri, lalu memindai wajah peserta dengan kamera HP atau tablet operator pada pertemuan yang sedang dibuka. Operator tidak bisa melihat rekap, mengubah anggota, atau mengubah pengaturan. Untuk acara besar, siapkan beberapa operator di beberapa pintu masuk.</p>
+        <p class="hint">Operator masuk dari halaman yang sama dengan nama pengguna dan kata sandinya sendiri. Ada dua jenis tugas: <b>Absensi</b> (memindai wajah peserta dan memotret foto bukti untuk siswa yang terkendala) dan <b>Kedisiplinan</b> (menulis catatan siswa dan mengirim rekap WA ke orang tua). Satu akun bisa diberi satu atau kedua tugas. Operator tidak bisa melihat rekap, mengubah anggota, atau mengubah pengaturan.</p>
         <ul class="plain" id="opDaftar"></ul>
       </div>
       <div class="card">
@@ -412,17 +425,27 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
   <header class="top"><div class="wrap brand"><div><h1>Absensi Wajah</h1><p class="hint" id="oNama"></p></div><span class="chip" id="oTgl"></span></div></header>
   <main class="wrap" style="padding-bottom:32px">
     <div class="view">
-      <div class="card">
+      <div class="card" id="oSesiKartu">
         <div class="listhead"><h2>Pertemuan yang sedang dibuka</h2><button type="button" class="btn small" id="oSegar">Segarkan</button></div>
         <ul class="plain opsesi" id="oSesi"></ul>
         <p class="hint" id="oKet"></p>
       </div>
-      <div class="card">
+      <div class="card" id="oCatKartu" hidden>
+        <h2>Catatan kedisiplinan siswa</h2>
+        <p class="hint">Pilih kelas, lalu cari siswanya. Catatan bisa disertai foto berstempel waktu dan lokasi, dan yang dicentang "ikut dikirim" masuk ke rekap WA orang tua.</p>
+        <div class="inline"><select id="oCatKelas" aria-label="Kelas untuk catatan"></select><button type="button" class="btn primary" id="oCatBuka">Pilih siswa</button></div>
+      </div>
+      <div class="card" id="oWmKartu">
+        <h2>Kirim rekap WA ke orang tua (gratis)</h2>
+        <p class="hint">Rekap kehadiran 7 hari dan catatan kedisiplinan dikirim dari WhatsApp HP ini, satu orang tua sekali ketuk.</p>
+        <div class="inline"><select id="oWmKelas" aria-label="Kelas untuk kirim rekap WA"></select><button type="button" class="btn primary" id="oWmBuka">Buka daftar kirim</button></div>
+      </div>
+      <div class="card" id="oCaraKartu">
         <h2>Cara memindai</h2>
         <p class="hint">Ketuk Mulai pindai, lalu arahkan kamera HP atau tablet ini ke wajah peserta satu per satu. Peserta berdiri sekitar setengah meter dari kamera, menghadap lurus, tanpa masker, dengan cahaya dari depan. Nama yang dikenali tampil besar di layar dan langsung tercatat hadir. Pakai tombol Ganti kamera untuk beralih antara kamera depan (tablet menghadap peserta) dan kamera belakang (HP dipegang operator).</p>
         <label class="check" for="oBunyi"><input type="checkbox" id="oBunyi" checked>Bunyi tanda saat wajah tercatat atau ditolak</label>
-        <div class="actions"><button type="button" class="btn danger" id="oKeluar">Keluar</button></div>
       </div>
+      <div class="actions"><button type="button" class="btn danger" id="oKeluar">Keluar</button></div>
     </div>
   </main>
 </section>
@@ -549,7 +572,7 @@ function isiPilihan(sel,daftar,nilai){ sel.textContent=''; daftar.forEach(functi
 var ULANG={infoKelas:1,infoPertemuan:1,absenWajah:1,cekKode:1,cekLokasi:1,dasbor:1,detailPertemuan:1,rekap:1,daftarAnggota:1,jadwalKelas:1,
   absenWajahPendidik:1,daftarWajah:1,setStatus:1,kodeLayar:1,izinkanHp:1,lepasHp:1,lepasHpKelas:1,simpanPengaturan:1,simpanLokasi:1,keluar:1,
   siapa:1,operatorInfo:1,absenWajahOperator:1,daftarOperator:1,infoWa:1,logWa:1,pratinjauWa:1,simpanWa:1,aturWaOrtu:1,
-  waktu:1,siswaPetugas:1,catatanSiswa:1,catatanKelas:1,fotoBukti:1};
+  waktu:1,siswaPetugas:1,catatanSiswa:1,catatanKelas:1,fotoBukti:1,waManual:1,tandaiWaManual:1};
 function bisaUlang(pesan){ return /ramai|too many|simultan|invoked|timed out|timeout|Lock|HTTP 5|HTTP 429|JSON|fetch|network|Load failed|BATAS_WAKTU|aborted/i.test(String(pesan||'')); }
 function kirimApi(nama,args){
   var ctrl=window.AbortController?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort();},45000):null;
@@ -1407,6 +1430,7 @@ function renderWa(){
   $('#waAktif').value=d.aktif?'1':'0'; $('#waLayanan').value=d.layanan; $('#waHari').value=String(d.hari); pilihNilai($('#waJam'),d.jam,('0'+d.jam).slice(-2)+'.00');
   $('#waToken').value=''; $('#waPhoneId').value=d.phoneId||''; $('#waTemplate').value=d.template||''; $('#waBahasa').value=d.bahasa||'id';
   $('#waTemplatTeks').textContent=d.templatCloud; $('#waPesan').value=d.pesan;
+  isiPilihKelas($('#wmKelas'),T.d.kelas||[]);
   var box=$('#waKelas'); box.textContent='';
   (T.d.kelas||[]).forEach(function(k){ box.appendChild(h('label',{class:'check'},h('input',{type:'checkbox',value:k.id,checked:d.kelas.indexOf(k.id)>=0}),k.nama)); });
   var chip=$('#waChip'),hari=['','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'][d.hari];
@@ -1550,6 +1574,7 @@ function renderAkun(){
   $('#kBuku').href=d.bukuUrl; $('#kResetWajah').disabled=!d.punyaWajahPendidik;
   renderLokasi();
   muatOperatorAkun();
+  isiPilihKelas($('#wmKelas'),d.kelas||[]);
   muatWa();
 }
 function renderLokasi(){
@@ -1798,7 +1823,7 @@ function itemCatatan(c,bolehHapus,segarkan){
  */
 function lembarCatat(m,k){
   k=k||{};
-  var pendidik=!O.d||$('#layarOperator').hidden;
+  var pendidik=!O.d||$('#layarOperator').hidden,tg=tugasSaya(),bolehAbsen=tg.indexOf('absen')>=0,bolehCat=tg.indexOf('catatan')>=0;
   var riwayat=h('ul',{class:'plain'},h('li',{class:'empty'},'Memuat catatan'));
   async function muatRiwayat(){
     try{ var r=await g('catatanSiswa',m.id); riwayat.textContent='';
@@ -1808,7 +1833,7 @@ function lembarCatat(m,k){
     }catch(e){ riwayat.textContent=''; riwayat.appendChild(h('li',{class:'empty'},'Gangguan jaringan. Tutup lalu buka lagi.')); }
   }
   var bagianAbsen=null;
-  if(k.sesi){
+  if(k.sesi&&bolehAbsen){
     var stSel=h('select',{id:'edFbStatus'},[['H','Hadir'],['S','Sakit'],['I','Izin']].map(function(o){return h('option',{value:o[0]},o[1]);}));
     var ket=h('input',{id:'edFbKet',type:'text',maxlength:'120',placeholder:'mis. wajah tidak dikenali, HP rusak, surat dokter'});
     bagianAbsen=h('div',{class:'card'},h('h2',null,'Foto bukti absen'),
@@ -1829,6 +1854,10 @@ function lembarCatat(m,k){
   var isi=h('textarea',{id:'edCatIsi',rows:'3',maxlength:'400',placeholder:'mis. datang 07.25 setelah gerbang ditutup'});
   var kirim=h('input',{type:'checkbox',id:'edCatKirim',checked:true});
   var pakaiFoto=h('input',{type:'checkbox',id:'edCatFoto'});
+  if(!bolehCat){
+    bukaLembar(m.nama+(m.kelas?' · '+m.kelas:''),h('div',{class:'view'},bagianAbsen||h('p',{class:'hint'},'Foto bukti absen hanya bisa diambil pada pertemuan yang sedang dibuka.')));
+    return;
+  }
   bukaLembar(m.nama+(m.kelas?' · '+m.kelas:''),h('div',{class:'view'},
     bagianAbsen,
     h('div',{class:'card'},h('h2',null,'Catatan kedisiplinan baru'),
@@ -1880,6 +1909,95 @@ async function muatCatatanRekap(kelasId,bulan){
   }catch(e){}
 }
 
+/* =====================================================================
+   KIRIM REKAP WA MANUAL (GRATIS) lewat tautan wa.me dari WhatsApp HP sendiri
+   ===================================================================== */
+var WM={d:null,kelasId:'',akhir:'',buka:'',tunda:[]};
+function isiPilihKelas(sel,daftar){
+  var lama=sel.value||lsGet('absen.wmKelas')||''; sel.textContent='';
+  daftar.forEach(function(k){ sel.appendChild(h('option',{value:k.id},k.nama)); });
+  if(daftar.some(function(k){return k.id===lama;})) sel.value=lama;
+}
+function geserTgl(ymd,n){ var d=new Date(ymd+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function jamLokal(){ var d=new Date(Date.now()+7*3600000); return d.toISOString().slice(0,19); }
+function tautanWa(nomor,pesan){ return 'https://wa.me/'+nomor+'?text='+encodeURIComponent(pesan); }
+function namaSaya(){ return O.d&&!$('#layarOperator').hidden?(O.d.peran==='operator'?'Operator ':'')+O.d.nama:(T.d?T.d.pendidik:''); }
+async function bukaWaManual(kelasId,akhir,btn){
+  if(!kelasId){ toast('Pilih kelas dulu.'); return; }
+  lsSet('absen.wmKelas',kelasId);
+  await kerja(btn,async function(){
+    var r=await g('waManual',kelasId,akhir||''); if(!hasilOk(r)) return;
+    WM.d=r; WM.kelasId=kelasId; WM.akhir=r.akhir; WM.buka=''; renderWaManual(true);
+  });
+}
+function siswaBerikut(){ return (WM.d?WM.d.siswa:[]).filter(function(x){ return x.pesan&&!x.terkirim; })[0]||null; }
+function tandaiLokal(x,batal){
+  x.terkirim=batal?'':jamLokal(); x.oleh=batal?'':namaSaya();
+  var tugas={kelasId:WM.kelasId,id:x.id,awal:WM.d.awal,akhir:WM.d.akhir,batal:!!batal};
+  kirimTanda(tugas);
+}
+function kirimTanda(t){
+  g('tandaiWaManual',t.kelasId,t.id,t.awal,t.akhir,t.batal).then(function(r){
+    if(!r||!r.ok){ toast((r&&r.pesan)||'Tanda terkirim belum tersimpan.'); return; }
+    var x=WM.d&&WM.d.akhir===t.akhir&&WM.d.siswa.filter(function(s2){return s2.id===t.id;})[0];
+    if(x){ x.terkirim=r.terkirim||''; x.oleh=r.oleh||''; }
+  }).catch(function(){ WM.tunda.push(t); });
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden||!T.token) return;
+  var t=WM.tunda.splice(0); t.forEach(kirimTanda);
+  if(WM.d&&dlg.open&&$('#dlgIsi .wmdaftar')) setTimeout(function(){ renderWaManual(false,true); },150);
+});
+function renderWaManual(awal,gulir){
+  var d=WM.d; if(!d) return;
+  var siap=d.siswa.filter(function(x){return x.pesan;}),sudah=siap.filter(function(x){return x.terkirim;}).length,next=siswaBerikut();
+  var lalu=geserTgl(d.awal,-1),kini=d.akhir===jamLokal().slice(0,10);
+  var periode=h('select',{id:'wmPeriode','aria-label':'Periode rekap'},
+    h('option',{value:''},kini?'7 hari terakhir':'Sampai hari ini'),
+    h('option',{value:lalu},'7 hari sebelumnya ('+tglPanjang(geserTgl(lalu,-6)).replace(/^\w+, /,'')+' – '+tglPanjang(lalu).replace(/^\w+, /,'')+')'));
+  if(!kini) periode.value=d.akhir===lalu?lalu:'';
+  if(!kini&&d.akhir!==lalu) periode.appendChild(h('option',{value:d.akhir,selected:true},d.periode));
+  periode.addEventListener('change',function(e){ bukaWaManual(WM.kelasId,e.target.value,null); });
+  var tombolNext=next?h('a',{class:'btn wa lebar',href:tautanWa(next.nomor,next.pesan),target:'_blank',rel:'noopener',onclick:function(){ var x=next; setTimeout(function(){ tandaiLokal(x); renderWaManual(false,true); },300); }},'Kirim ke berikutnya: '+next.nama)
+    :h('p',{class:'progress ok'},siap.length?'Semua rekap kelas ini sudah dikirim untuk periode ini.':'Tidak ada rekap yang bisa dikirim pada periode ini.');
+  var ul=h('ul',{class:'plain wmdaftar'});
+  d.siswa.forEach(function(x){
+    var kelasBaris='wmrow'+(x.terkirim?' terkirim':'')+(!x.pesan?' lewat':'')+(next&&next.id===x.id?' berikut':'');
+    var ringkas='H '+x.n.H+' · S '+x.n.S+' · I '+x.n.I+' · A '+x.n.A+(x.catatan?' · '+x.catatan+' catatan':'');
+    var li=h('li',{class:kelasBaris,'data-id':x.id},
+      h('div',{class:'who'},h('span',{class:'nm'},x.nama),
+        h('span',{class:'meta'},x.pesan?ringkas+' · '+x.nomor.replace(/^62/,'0'):x.alasan),
+        x.terkirim?h('span',{class:'meta'},'Terkirim '+x.terkirim.slice(11,16).replace(':','.')+(x.terkirim.slice(0,10)!==jamLokal().slice(0,10)?' ('+tglPanjang(x.terkirim.slice(0,10)).replace(/^\w+, /,'')+')':'')+(x.oleh?' oleh '+x.oleh:'')):null));
+    if(x.pesan){
+      var pre=h('p',{class:'contohwa',hidden:WM.buka!==x.id},x.pesan);
+      li.appendChild(h('div',{class:'actions'},
+        h('a',{class:'btn small'+(x.terkirim?'':' wa'),href:tautanWa(x.nomor,x.pesan),target:'_blank',rel:'noopener',onclick:function(){ setTimeout(function(){ if(!x.terkirim) tandaiLokal(x); renderWaManual(false,true); },300); }},x.terkirim?'Kirim ulang':'Kirim'),
+        h('button',{type:'button',class:'btn small',onclick:function(){ WM.buka=WM.buka===x.id?'':x.id; pre.hidden=WM.buka!==x.id; }},'Lihat pesan'),
+        h('button',{type:'button',class:'btn small',onclick:function(){ salinPesan(x.pesan); }},'Salin pesan'),
+        x.terkirim?h('button',{type:'button',class:'btn small',onclick:function(){ tandaiLokal(x,true); renderWaManual(false); }},'Tandai belum'):null));
+      li.appendChild(pre);
+    }
+    ul.appendChild(li);
+  });
+  var isi=h('div',{class:'view'},
+    h('div',{class:'fgroup'},h('label',{class:'field',for:'wmPeriode'},'Periode · '+d.periode),periode),
+    h('div',{class:'listhead'},h('span',{class:'nm'},sudah+' dari '+siap.length+' orang tua sudah dikirimi'),h('span',{class:'meta'},d.siswa.length-siap.length?(d.siswa.length-siap.length)+' dilewati':'')),
+    h('div',{class:'wmbar','aria-hidden':'true'},h('span',{style:'width:'+(siap.length?Math.round(sudah/siap.length*100):0)+'%'})),
+    tombolNext,
+    h('p',{class:'hint'},'Ketuk Kirim, WhatsApp terbuka dengan pesan sudah terisi, lalu tekan tombol kirim di WhatsApp dan kembali ke sini. Beri jeda beberapa detik antarpesan, dan minta orang tua menyimpan nomor Anda agar WhatsApp tidak menganggapnya spam.'),
+    ul);
+  if(awal||!dlg.open) bukaLembar('Rekap WA · '+d.kelas,isi);
+  else { var b=$('#dlgIsi'),y=b.scrollTop; b.textContent=''; b.appendChild(isi); b.scrollTop=y; }
+  if(gulir&&next){ var el=document.querySelector('#dlgIsi .wmrow.berikut'); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'center'}); }catch(e){} }
+}
+function salinPesan(t){
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ toast('Pesan disalin. Tempel di chat WhatsApp orang tua.'); },function(){ toast('Ketuk Lihat pesan, lalu tekan lama teksnya untuk menyalin.'); }); return; } }catch(e){}
+  toast('Ketuk Lihat pesan, lalu tekan lama teksnya untuk menyalin.');
+}
+$('#wmBuka').addEventListener('click',function(e){ bukaWaManual($('#wmKelas').value,'',e.currentTarget); });
+$('#oWmBuka').addEventListener('click',function(e){ bukaWaManual($('#oWmKelas').value,'',e.currentTarget); });
+$('#rWa').addEventListener('click',function(e){ bukaWaManual($('#rKelas').value,'',e.currentTarget); });
+
 /* ---------- lembar (dialog) ---------- */
 var dlg=$('#dlg');
 function bukaLembar(judul,node){ $('#dlgJudul').textContent=judul; var b=$('#dlgIsi'); b.textContent=''; b.appendChild(node); if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open',''); }
@@ -1902,7 +2020,9 @@ async function mulaiOperator(){
 async function muatOperatorDiam(){ try{ var r=await g('operatorInfo'); if(r&&r.ok){ O.d=r; renderOperator(); } }catch(e){} }
 function renderOperator(){
   var d=O.d; if(!d) return;
-  $('#oNama').textContent=(d.peran==='operator'?'Operator: ':'Pendidik: ')+d.nama+(d.sekolah?' · '+d.sekolah:'');
+  var tg=tugasSaya(),absen=tg.indexOf('absen')>=0,cat=tg.indexOf('catatan')>=0;
+  $('#oNama').textContent=(d.peran==='operator'?'Operator '+labelTugas(tg).toLowerCase()+': ':'Pendidik: ')+d.nama+(d.sekolah?' · '+d.sekolah:'');
+  $('#oSesiKartu').hidden=!absen; $('#oCaraKartu').hidden=!absen; $('#oCatKartu').hidden=!cat;
   $('#oTgl').textContent=tglPanjang(d.hariIni);
   var ul=$('#oSesi'); ul.textContent='';
   if(!d.sesi.length) ul.appendChild(h('li',{class:'empty'},'Belum ada pertemuan yang dibuka. Pertemuan terjadwal terbuka otomatis 15 menit sebelum jam mulai; pertemuan lain dibuka oleh pendidik. Daftar ini diperbarui sendiri tiap 30 detik.'));
@@ -1912,10 +2032,19 @@ function renderOperator(){
         h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.wajah+' dari '+s.total+' wajah terdaftar'),
         h('span',{class:'angka'},s.hadir+' / '+s.total+' hadir')),
       h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',disabled:!s.wajah,onclick:function(e){ pindaiOperator(s,e.currentTarget); }},'Mulai pindai'),
-        h('button',{type:'button',class:'btn',onclick:function(e){ pilihSiswa(s,e.currentTarget); }},'Foto / catatan siswa'))));
+        h('button',{type:'button',class:'btn',onclick:function(e){ pilihSiswa(s,e.currentTarget); }},cat?'Foto / catatan siswa':'Foto bukti siswa'))));
   });
   $('#oKet').textContent=d.kelasBoleh&&d.kelasBoleh.length?'Akun ini hanya untuk kelas: '+d.kelasBoleh.join(', ')+'.':'';
+  isiPilihKelas($('#oWmKelas'),d.kelasWa||[]); isiPilihKelas($('#oCatKelas'),d.kelasWa||[]);
+  $('#oWmKartu').hidden=!(cat&&d.kelasWa&&d.kelasWa.length); $('#oCatKartu').hidden=!(cat&&d.kelasWa&&d.kelasWa.length);
 }
+/** Tugas akun yang sedang masuk: pendidik memegang semuanya. */
+function tugasSaya(){ return O.d&&!$('#layarOperator').hidden&&O.d.peran==='operator'&&O.d.tugas&&O.d.tugas.length?O.d.tugas:['absen','catatan']; }
+$('#oCatBuka').addEventListener('click',function(e){
+  var sel=$('#oCatKelas'),id=sel.value,k=(O.d.kelasWa||[]).filter(function(x){return x.id===id;})[0];
+  if(!k){ toast('Pilih kelas dulu.'); return; }
+  lsSet('absen.wmKelas',id); pilihSiswa({kelasId:k.id,kelas:k.nama,kode:''},e.currentTarget);
+});
 async function pindaiOperator(s,btn){
   siapkanBunyi();
   O.pindai=true;
@@ -1946,12 +2075,16 @@ function renderOperatorAkun(){
   OPS.forEach(function(o){
     var kls=o.kelas.map(namaKelas).filter(Boolean);
     ul.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},o.nama),
-      h('span',{class:'meta'},'Nama pengguna '+o.user+' · '+(kls.length?'kelas '+kls.join(', '):'semua kelas')+(o.aktif?'':' · nonaktif'))),
+      h('span',{class:'meta'},labelTugas(o.tugas)+' · '+o.user+' · '+(kls.length?'kelas '+kls.join(', '):'semua kelas')+(o.aktif?'':' · nonaktif'))),
       h('div',{class:'actions'},h('button',{type:'button',class:'btn small',onclick:function(){ lembarOperator(o); }},'Ubah'))));
   });
 }
+var LABEL_TUGAS={absen:'Absensi (pindai wajah & foto bukti)',catatan:'Kedisiplinan (catatan & WA orang tua)'};
+function labelTugas(t){ t=t&&t.length?t:['absen','catatan']; return t.length>1?'Absensi + Kedisiplinan':t[0]==='absen'?'Absensi':'Kedisiplinan'; }
 function lembarOperator(o){
-  var baru=!o; o=o||{nama:'',user:'',kelas:[],aktif:true};
+  var baru=!o; o=o||{nama:'',user:'',kelas:[],aktif:true,tugas:['absen']};
+  var tg=o.tugas&&o.tugas.length?o.tugas:['absen','catatan'];
+  var tugasCek=['absen','catatan'].map(function(t){ return h('label',{class:'check'},h('input',{type:'checkbox',value:t,checked:tg.indexOf(t)>=0}),LABEL_TUGAS[t]); });
   var nama=h('input',{id:'edOpNama',type:'text',maxlength:'60',value:o.nama,placeholder:'mis. Operator Pintu 1'});
   var user=h('input',{id:'edOpUser',type:'text',maxlength:'30',value:o.user,autocapitalize:'none',spellcheck:'false',autocomplete:'off',placeholder:'mis. pintu1'});
   var sandi=h('input',{id:'edOpSandi',type:'text',maxlength:'60',autocomplete:'off',spellcheck:'false',placeholder:baru?'minimal 6 karakter':'kosongkan bila tidak diganti'});
@@ -1961,14 +2094,19 @@ function lembarOperator(o){
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpNama'},'Nama operator'),nama),
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpUser'},'Nama pengguna'),user),
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edOpSandi'},baru?'Kata sandi':'Kata sandi baru'),sandi),
-    h('span',{class:'field'},'Kelas yang boleh dipindai'),
-    h('p',{class:'hint'},'Bila tidak ada yang dicentang, operator boleh memindai semua kelas.'),
+    h('span',{class:'field'},'Tugas operator'),
+    h('div',{class:'view',style:'gap:6px'},tugasCek),
+    h('p',{class:'hint'},'Absensi: hanya pindai wajah dan foto bukti absen. Kedisiplinan: hanya catatan siswa dan kirim rekap WA ke orang tua. Untuk dua petugas terpisah, buat dua akun dengan satu tugas masing-masing.'),
+    h('span',{class:'field'},'Kelas yang dipegang'),
+    h('p',{class:'hint'},'Bila tidak ada yang dicentang, operator memegang semua kelas.'),
     h('div',{class:'view',style:'gap:6px'},cek),
     h('label',{class:'check',for:'edOpAktif'},aktif,'Akun aktif (bisa masuk)'),
     h('p',{class:'hint'},'Mengganti kata sandi atau menonaktifkan akun langsung mengeluarkan operator dari HP yang sedang dipakainya.'),
     h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
       var kelas=cek.map(function(l){return l.querySelector('input');}).filter(function(i){return i.checked;}).map(function(i){return i.value;});
-      var r=await g('simpanOperator',{id:o.id||'',nama:nama.value,user:user.value,sandi:sandi.value,kelas:kelas,aktif:aktif.checked}); if(!hasilOk(r)) return;
+      var tugas=tugasCek.map(function(l){return l.querySelector('input');}).filter(function(i){return i.checked;}).map(function(i){return i.value;});
+      if(!tugas.length){ toast('Pilih minimal satu tugas operator.'); return; }
+      var r=await g('simpanOperator',{id:o.id||'',nama:nama.value,user:user.value,sandi:sandi.value,kelas:kelas,aktif:aktif.checked,tugas:tugas}); if(!hasilOk(r)) return;
       tutupLembar(); toast(baru?'Operator '+nama.value.trim()+' dibuat. Masuk dengan nama pengguna '+user.value.trim().toLowerCase()+'.':'Akun operator disimpan.'); await muatOperatorAkun();
     }); }},'Simpan'),
       baru?null:h('button',{type:'button',class:'btn danger',onclick:function(e){
