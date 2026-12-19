@@ -155,6 +155,16 @@ tr.guru td{background:var(--accent-soft);font-weight:700}
 .angka{font:700 18px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
 .contohwa{white-space:pre-wrap;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .cekgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+td small{display:block;font-size:10px;font-weight:600;color:var(--muted);line-height:1.1}
+.fbview{aspect-ratio:3/4}
+.fbview video{transform:none}
+.fbview video.depan{transform:scaleX(-1)}
+.fbview img{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.fbview canvas.cap{position:absolute;left:0;right:0;bottom:0;width:100%;pointer-events:none}
+.fotobukti{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block}
+.catitem{display:flex;flex-direction:column;gap:4px;padding:10px 0}
+.catitem + .catitem{border-top:1px solid var(--line)}
+.carisiswa{max-height:50vh;overflow:auto}
 .kambox .progress{color:#C9D1FF;font-size:15px;text-align:center;min-height:44px}
 .kambox .progress.err{color:#FFB4AC}
 .kambox .progress.ok{color:#9EF0BF}
@@ -257,6 +267,7 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
       <div class="card" id="sRingkas"></div>
       <div class="card">
         <div class="listhead"><h2>Daftar hadir</h2><span id="sInfo"></span></div>
+        <p class="hint">Ketuk nama siswa untuk foto bukti hadir (siswa yang terkendala absen wajah) atau untuk catatan kedisiplinan.</p>
         <ol class="ledger" id="sDaftar"></ol>
       </div>
       <div class="card">
@@ -294,8 +305,12 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
         </div>
         <p class="hint" id="rKepala"></p>
         <div class="tablewrap" id="rWrap"></div>
-        <div class="actions"><button type="button" class="btn primary" id="rSheet">Buat rekap di Google Sheets</button><a class="btn" id="rBuka" target="_blank" rel="noopener" hidden>Buka rekap</a></div>
-        <p class="hint">Ketuk judul kolom pertemuan untuk membuka dan mengoreksi daftar hadirnya. Rekap di Google Sheets bisa dicetak atau diunduh sebagai Excel dan PDF.</p>
+        <div class="actions"><button type="button" class="btn primary" id="rSheet">Buat rekap di Google Sheets</button><a class="btn" id="rBuka" target="_blank" rel="noopener" hidden>Buka rekap</a><a class="btn" id="rBukaCat" target="_blank" rel="noopener" hidden>Buka catatan</a></div>
+        <p class="hint">Huruf kecil di bawah status adalah jam perekaman (WIB). Ketuk judul kolom pertemuan untuk membuka dan mengoreksi daftar hadirnya. Rekap di Google Sheets bisa dicetak atau diunduh sebagai Excel dan PDF, dan catatan kedisiplinan ditulis ke lembar "Catatan &lt;kelas&gt;".</p>
+      </div>
+      <div class="card">
+        <div class="listhead"><h2>Catatan kedisiplinan</h2><span id="rCatInfo"></span></div>
+        <ul class="plain" id="rCatatan"></ul>
       </div>
     </div>
 
@@ -350,13 +365,13 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
             <label for="waTemplate">Nama template<input id="waTemplate" type="text" autocomplete="off" spellcheck="false" placeholder="rekap_kehadiran"></label>
             <label for="waBahasa">Bahasa template<input id="waBahasa" type="text" autocomplete="off" spellcheck="false" placeholder="id"></label>
           </div>
-          <p class="hint">Pesan otomatis lewat Cloud API wajib memakai template yang sudah disetujui Meta. Buat template kategori Utilitas, bahasa Indonesia, di WhatsApp Manager dengan isi di bawah ini (9 variabel), lalu tulis namanya di atas.</p>
+          <p class="hint">Pesan otomatis lewat Cloud API wajib memakai template yang sudah disetujui Meta. Buat template kategori Utilitas, bahasa Indonesia, di WhatsApp Manager dengan isi di bawah ini (10 variabel; variabel ke-10 berisi catatan kedisiplinan), lalu tulis namanya di atas.</p>
           <p class="contohwa" id="waTemplatTeks"></p>
           <div class="actions"><button type="button" class="btn small" id="waSalinTemplat">Salin isi template</button></div>
         </div>
         <div class="view" id="waFonnte">
           <div class="fgroup"><label class="field" for="waPesan">Isi pesan</label><textarea id="waPesan" rows="9"></textarea></div>
-          <p class="hint">Kata dalam kurung kurawal diganti otomatis: {nama} {nis} {kelas} {periode} {hadir} {sakit} {izin} {alpa} {belum} {pertemuan} {persen} {rincian} {pengirim} {sekolah} {pendidik}.</p>
+          <p class="hint">Kata dalam kurung kurawal diganti otomatis: {nama} {nis} {kelas} {periode} {hadir} {sakit} {izin} {alpa} {belum} {pertemuan} {persen} {rincian} {catatan} {pengirim} {sekolah} {pendidik}. Catatan kedisiplinan minggu itu otomatis ikut di {catatan}; bila tidak ada, bagian itu hilang sendiri.</p>
           <div class="actions"><button type="button" class="btn small" id="waPesanAwal">Kembalikan pesan awal</button></div>
         </div>
         <span class="field">Kelas yang dikirimi</span>
@@ -452,6 +467,26 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
   </div>
 </div>
 
+<!-- ============ KAMERA FOTO BERSTEMPEL (seperti GPS Map Camera) ============ -->
+<div class="overlay" id="fotoBox" hidden>
+  <div class="kambox">
+    <h2 id="fbJudul">Foto bukti</h2>
+    <div class="kamview fbview" id="fbView"><video id="fbVideo" playsinline muted autoplay></video><img id="fbHasil" alt="Hasil foto berstempel" hidden><canvas class="cap" id="fbCap" aria-hidden="true"></canvas></div>
+    <p class="progress" id="fbStatus" role="status" aria-live="polite"></p>
+    <div class="view" id="fbAksiAmbil" style="gap:8px">
+      <button type="button" class="btn primary lebar" id="fbAmbil">Ambil foto</button>
+      <button type="button" class="btn lebar" id="fbBalik">Ganti kamera depan/belakang</button>
+      <input class="vh" type="file" id="fbFile" accept="image/*" capture="environment">
+      <label class="btn lebar" for="fbFile">Kamera bermasalah? Pakai kamera HP</label>
+    </div>
+    <div class="view" id="fbAksiSimpan" style="gap:8px" hidden>
+      <button type="button" class="btn primary lebar" id="fbSimpan">Simpan foto</button>
+      <button type="button" class="btn lebar" id="fbUlang">Ulangi</button>
+    </div>
+    <button type="button" class="btn lebar" id="fbBatal">Batal</button>
+  </div>
+</div>
+
 <!-- ============ LAYAR KODE KEHADIRAN (pendidik) ============ -->
 <div class="overlay layarkode" id="layarKode" hidden>
   <div class="kodebox">
@@ -473,7 +508,7 @@ dialog::backdrop{background:rgba(10,14,30,.55)}
 
 <script>
 /* ===== WAJIB DIISI: URL aplikasi web Apps Script (berakhiran /exec) ===== */
-var API_URL = 'https://script.google.com/macros/s/AKfycbxqP_D2noX7wT5BmYH1Kd3RrHTIKRBKXocbPedJo91xNsN61U_ZwkFV2XZRKeeDX9eAuA/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycbxz1zLuTv0v8HV5QamTEvSvnuxGj16uUzAHcjtqWEElXw7hjDTQ7zV9TLwp1K6jPFXocw/exec';
 </script>
 <script>
 (function(){
@@ -482,7 +517,7 @@ var LIB='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.
 var MODEL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
 var QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
 var ST={H:'Hadir',S:'Sakit',I:'Izin',A:'Alpa'};
-var VIA={otomatis:'otomatis, tidak absen',wajah:'wajah',pendidik:'wajah, dipindai pendidik',daftar:'wajah, pendaftaran pertama',manual:'manual',hpbaru:'wajah, HP baru diizinkan pendidik',operator:'wajah, dipindai operator'};
+var VIA={otomatis:'otomatis, tidak absen',wajah:'wajah',pendidik:'wajah, dipindai pendidik',daftar:'wajah, pendaftaran pertama',manual:'manual',hpbaru:'wajah, HP baru diizinkan pendidik',operator:'wajah, dipindai operator',foto:'foto bukti',tutup:'ditandai saat pertemuan ditutup'};
 var ALASAN={hp_baru:'Wajah cocok, tetapi memakai HP atau peramban baru.',hp_lain:'Dipindai dari HP milik ',hp_sesi:'HP yang sama sudah dipakai untuk '};
 
 /* ---------- alat bantu ---------- */
@@ -513,7 +548,8 @@ function isiPilihan(sel,daftar,nilai){ sel.textContent=''; daftar.forEach(functi
 /* ---------- panggilan ke server (dengan coba ulang otomatis saat server ramai) ---------- */
 var ULANG={infoKelas:1,infoPertemuan:1,absenWajah:1,cekKode:1,cekLokasi:1,dasbor:1,detailPertemuan:1,rekap:1,daftarAnggota:1,jadwalKelas:1,
   absenWajahPendidik:1,daftarWajah:1,setStatus:1,kodeLayar:1,izinkanHp:1,lepasHp:1,lepasHpKelas:1,simpanPengaturan:1,simpanLokasi:1,keluar:1,
-  siapa:1,operatorInfo:1,absenWajahOperator:1,daftarOperator:1,infoWa:1,logWa:1,pratinjauWa:1,simpanWa:1,aturWaOrtu:1};
+  siapa:1,operatorInfo:1,absenWajahOperator:1,daftarOperator:1,infoWa:1,logWa:1,pratinjauWa:1,simpanWa:1,aturWaOrtu:1,
+  waktu:1,siswaPetugas:1,catatanSiswa:1,catatanKelas:1,fotoBukti:1};
 function bisaUlang(pesan){ return /ramai|too many|simultan|invoked|timed out|timeout|Lock|HTTP 5|HTTP 429|JSON|fetch|network|Load failed|BATAS_WAKTU|aborted/i.test(String(pesan||'')); }
 function kirimApi(nama,args){
   var ctrl=window.AbortController?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort();},45000):null;
@@ -614,13 +650,13 @@ function muatMesin(){
 }
 function bulat(d){var o=[],i;for(i=0;i<d.length;i++)o.push(Math.round(d[i]*10000)/10000);return o;}
 function jarakKlien(a,b){var s=0,i,d;for(i=0;i<128;i++){d=a[i]-b[i];s+=d*d;}return Math.sqrt(s);}
-async function fileKeKanvas(file){
+async function fileKeKanvas(file,maks){
   var src=null,url=null;
   try{ src=await createImageBitmap(file,{imageOrientation:'from-image'}); }catch(e){
     url=URL.createObjectURL(file);
     src=await new Promise(function(res,rej){var im=new Image();im.onload=function(){res(im);};im.onerror=function(){rej(new Error('FOTO'));};im.src=url;});
   }
-  var w=src.width||src.naturalWidth,t=src.height||src.naturalHeight,k=Math.min(1,1280/Math.max(w,t)),c=document.createElement('canvas');
+  var w=src.width||src.naturalWidth,t=src.height||src.naturalHeight,k=Math.min(1,(maks||1280)/Math.max(w,t)),c=document.createElement('canvas');
   c.width=Math.round(w*k); c.height=Math.round(t*k);
   c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height);
   if(src.close) src.close(); if(url) URL.revokeObjectURL(url);
@@ -1076,8 +1112,8 @@ function renderSesi(){
   if(!total) frag.appendChild(h('li',{class:'empty'},'Kelas ini belum punya anggota. Tambahkan di menu Anggota.'));
   d.anggota.forEach(function(m,i){
     var st=ST[m.status]?m.status:'';
-    frag.appendChild(h('li',{class:'row'+(st?' is-'+st:'')},h('span',{class:'no'},String(i+1)),
-      h('div',{class:'who'},h('span',{class:'nm'},m.nama),h('span',{class:'meta'},st?ST[st]+' '+m.jam+', '+(VIA[m.via]||'manual')+(m.lokasi?' · '+m.lokasi:''):'Belum absen'+(m.wajah?'':', wajah belum terdaftar'))),
+    frag.appendChild(h('li',{class:'row'+(st?' is-'+st:''),'data-id':m.id},h('span',{class:'no'},String(i+1)),
+      h('div',{class:'who srow',role:'button',tabindex:'0','aria-label':'Foto bukti atau catatan untuk '+m.nama},h('span',{class:'nm'},m.nama),h('span',{class:'meta'},st?ST[st]+' '+m.jam+', '+(VIA[m.via]||'manual')+(m.lokasi?' · '+m.lokasi:''):'Belum absen'+(m.wajah?'':', wajah belum terdaftar'))),
       h('div',{class:'seg',role:'group','aria-label':'Status '+m.nama},Object.keys(ST).map(function(c){return h('button',{type:'button',class:'st st-'+c,'aria-pressed':String(st===c),'aria-label':ST[c],'data-id':m.id,'data-st':c},c);}))));
   });
   ol.appendChild(frag);
@@ -1088,6 +1124,10 @@ function renderSesi(){
   $('#sAlpaLabel').hidden=s.status!=='buka';
 }
 $('#sDaftar').addEventListener('click',function(e){
+  var w=e.target.closest('.who');
+  if(w&&!T.sibuk){ var li=w.closest('[data-id]'),mm=li&&T.sesi.anggota.filter(function(x){return x.id===li.getAttribute('data-id');})[0];
+    if(mm) lembarCatat({id:mm.id,nama:mm.nama,kelas:T.sesi.sesi.kelas,kelasId:T.sesi.sesi.kelasId,status:mm.status,foto:mm.foto,via:mm.via},{sesi:T.sesi.sesi.buka||T.sesi.sesi.hariIni?T.kode:''});
+    return; }
   var b=e.target.closest('.st'); if(!b||T.sibuk) return;
   var id=b.getAttribute('data-id'),st=b.getAttribute('data-st'),m=T.sesi.anggota.filter(function(x){return x.id===id;})[0]; if(!m) return;
   var baru=m.status===st?'':st;
@@ -1439,7 +1479,8 @@ function lembarAnggota(id){
   var wa=h('input',{id:'edWa',type:'text',maxlength:'20',value:m.waOrtu?'0'+m.waOrtu.replace(/^62/,''):'',inputmode:'tel',placeholder:'081234567890'});
   bukaLembar(m.nama,h('div',{class:'view'},
     h('p',{class:'hint'},m.wajah?'Wajah terdaftar'+(m.wajahTgl?' sejak '+tglPanjang(m.wajahTgl.slice(0,10)):'')+'. Daftar ulang bila wajahnya sering tidak dikenali atau ternyata salah orang.':'Wajah belum terdaftar. Anggota ini belum bisa absen dengan wajah sampai Anda mendaftarkannya.'),
-    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(){ tutupLembar(); daftarkan(m,null); }},m.wajah?'Daftar ulang wajah':'Daftarkan wajah')),
+    h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(){ tutupLembar(); daftarkan(m,null); }},m.wajah?'Daftar ulang wajah':'Daftarkan wajah'),
+      h('button',{type:'button',class:'btn',onclick:function(){ var k=kelasTerpilih(); lembarCatat({id:m.id,nama:m.nama,kelas:k?k.nama:'',kelasId:k?k.id:''},{}); }},'Catatan kedisiplinan')),
     h('p',{class:'hint'},m.hp?'HP terikat'+(m.hpTgl?' sejak '+tglPanjang(m.hpTgl.slice(0,10)):'')+'. Lepas bila anggota ini berganti HP; HP yang dipakai pada absen berikutnya akan menjadi HP-nya.':'Belum ada HP yang terikat. HP yang dipakai pada absen pertama akan menjadi HP anggota ini.'),
     m.hp?h('div',{class:'actions'},h('button',{type:'button',class:'btn',onclick:function(e){ if(!window.confirm('Lepas ikatan HP '+m.nama+'?')) return; kerja(e.currentTarget,async function(){ var r=await g('lepasHp',id); if(!hasilOk(r)) return; tutupLembar(); await muatAnggota(); toast('Ikatan HP '+m.nama+' dilepas.'); }); }},'Lepas ikatan HP')):null,
     h('div',{class:'fgroup'},h('label',{class:'field',for:'edNama'},'Nama'),nama),
@@ -1457,13 +1498,14 @@ async function muatRekap(gantiKelas){
   isiPilihan(sel,T.d.kelas.length?T.d.kelas.map(function(k){return {nilai:k.id,nama:k.nama};}):[{nilai:'',nama:'Belum ada kelas'}],lama);
   if(gantiKelas) $('#rBulan').value='';
   var id=sel.value,bulan=$('#rBulan').value;
-  $('#rBuka').hidden=true; $('#rWrap').textContent=''; $('#rSheet').disabled=true;
+  $('#rBuka').hidden=true; $('#rBukaCat').hidden=true; $('#rWrap').textContent=''; $('#rSheet').disabled=true; $('#rCatatan').textContent=''; $('#rCatInfo').textContent='';
   if(!id){ $('#rKepala').textContent='Buat kelas dulu di menu Anggota.'; return; }
   $('#rKepala').textContent='Memuat rekap';
   await kerja(null,async function(){
     var r=await g('rekap',id,bulan); if(!hasilOk(r)){ $('#rKepala').textContent=''; return; }
     if($('#rKelas').value!==id) return;
     T.rekap=r.data; renderRekap();
+    muatCatatanRekap(id,bulan);
   });
 }
 function renderRekap(){
@@ -1479,7 +1521,7 @@ function renderRekap(){
   var body=h('tbody');
   d.baris.forEach(function(b){
     body.appendChild(h('tr',null,h('td',{class:'dim'},String(b.no)),h('td',{class:'l'},b.nama),
-      b.st.map(function(x){return h('td',{class:x?'c'+x:'dim'},x||'-');}),
+      b.st.map(function(x,j){ var jm=b.jam&&b.jam[j]; return h('td',{class:x?'c'+x:'dim',title:x&&b.via&&b.via[j]?VIA[b.via[j]]||'':null},x||'-',jm?h('small',null,jm):null); }),
       h('td',{class:'sum'},String(b.H)),h('td',{class:'sum'},String(b.S)),h('td',{class:'sum'},String(b.I)),h('td',{class:'sum'},String(b.A)),h('td',{class:'sum'},b.persen+'%')));
   });
   body.appendChild(h('tr',{class:'guru'},h('td',null,''),h('td',{class:'l'},'Pendidik'),
@@ -1491,7 +1533,9 @@ $('#rKelas').addEventListener('change',function(e){ lsSet('absen.kelas',e.target
 $('#rBulan').addEventListener('change',function(){ muatRekap(false); });
 $('#rSheet').addEventListener('click',function(e){ kerja(e.currentTarget,async function(){
   var r=await g('buatRekapSheet',$('#rKelas').value,$('#rBulan').value); if(!hasilOk(r)) return;
-  var a=$('#rBuka'); a.href=r.url; a.hidden=false; toast('Rekap dibuat di lembar "'+r.nama+'". Ketuk Buka rekap.');
+  var a=$('#rBuka'); a.href=r.url; a.hidden=false;
+  if(r.urlCatatan){ var c=$('#rBukaCat'); c.href=r.urlCatatan; c.hidden=false; }
+  toast('Rekap dibuat di lembar "'+r.nama+'"'+(r.namaCatatan?' dan '+r.jumlahCatatan+' catatan di lembar "'+r.namaCatatan+'"':'')+'.');
 }); });
 
 /* ---------- akun ---------- */
@@ -1595,6 +1639,247 @@ $('#kResetWajah').addEventListener('click',function(e){
 });
 $('#kKeluar').addEventListener('click',function(){ var t=T.token; keluarLokal(''); if(t) api('keluar',t).catch(function(){}); });
 
+/* =====================================================================
+   KAMERA FOTO BERSTEMPEL (waktu, GPS, alamat, peta) DAN CATATAN KEDISIPLINAN
+   ===================================================================== */
+var NAMA_HARI_PANJANG=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function jamWib(ms){ var d=new Date(ms+7*3600000),p=function(n){return ('0'+n).slice(-2);}; return {hari:NAMA_HARI_PANJANG[d.getUTCDay()],tgl:p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+d.getUTCFullYear(),jam:p(d.getUTCHours())+'.'+p(d.getUTCMinutes())+'.'+p(d.getUTCSeconds())}; }
+function titikTerdekat(lok,daftar){ var t=null; (daftar||[]).forEach(function(x){ var d=jarakMeter(lok,x); if(!t||d<t.d) t={t:x,d:d}; }); return t; }
+/** Alamat dari OpenStreetMap Nominatim (sekali per foto, disimpan di HP per ±11 m). */
+async function cariAlamat(lok){
+  var k='absen.alamat.'+lok.lat.toFixed(4)+','+lok.lng.toFixed(4),ada=lsGet(k); if(ada) return ada;
+  try{
+    var ctrl=window.AbortController?new AbortController():null,t=ctrl?setTimeout(function(){ctrl.abort();},6000):null;
+    var r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=id&lat='+lok.lat+'&lon='+lok.lng,{signal:ctrl?ctrl.signal:undefined});
+    if(t) clearTimeout(t);
+    var j=await r.json(),a=j.address||{};
+    var teks=[a.road,a.village||a.suburb||a.neighbourhood||a.hamlet,a.town||a.city||a.municipality||a.county,a.state].filter(Boolean).join(', ')||String(j.display_name||'').split(', ').slice(0,4).join(', ');
+    if(teks) lsSet(k,teks);
+    return teks;
+  }catch(e){ return ''; }
+}
+/** Peta mini 256x256 dari petak OpenStreetMap; null bila tidak bisa dimuat (stempel memakai gambar pin). */
+var PETA={};
+function muatPeta(lok){
+  var kunci=lok.lat.toFixed(4)+','+lok.lng.toFixed(4); if(PETA[kunci]) return Promise.resolve(PETA[kunci]);
+  return new Promise(function(res){
+    var z=16,n=256*Math.pow(2,z),lr=lok.lat*Math.PI/180,px=(lok.lng+180)/360*n,py=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;
+    var kiri=px-128,atas=py-128,c=document.createElement('canvas'); c.width=256; c.height=256;
+    var x=c.getContext('2d'),petak=[],sisa=0,selesai=false,t;
+    for(var tx=Math.floor(kiri/256);tx<=Math.floor((kiri+255)/256);tx++) for(var ty=Math.floor(atas/256);ty<=Math.floor((atas+255)/256);ty++) petak.push([tx,ty]);
+    function akhir(ok){ if(selesai) return; selesai=true; clearTimeout(t); if(!ok) return res(null); try{ x.getImageData(0,0,1,1); }catch(e){ return res(null); } PETA[kunci]=c; res(c); }
+    t=setTimeout(function(){ akhir(false); },6000);
+    sisa=petak.length;
+    petak.forEach(function(p){
+      var im=new Image(); im.crossOrigin='anonymous';
+      im.onload=function(){ try{ x.drawImage(im,p[0]*256-kiri,p[1]*256-atas); }catch(e){} if(--sisa===0) akhir(true); };
+      im.onerror=function(){ akhir(false); };
+      im.src='https://tile.openstreetmap.org/'+z+'/'+p[0]+'/'+p[1]+'.png';
+    });
+  });
+}
+function potongTeks(x,teks,lebar){ teks=String(teks||''); if(x.measureText(teks).width<=lebar) return teks; while(teks.length>1&&x.measureText(teks+'…').width>lebar) teks=teks.slice(0,-1); return teks+'…'; }
+/** Menggambar stempel di bagian bawah kanvas (W x H). d: {ms, lok, alamat, peta, tempat, subjek[], oleh} */
+function gambarStempel(c,d,panelSaja){
+  var x=c.getContext('2d'),W=c.width,H=c.height,u=Math.min(W,H)/1000*1.1,m=Math.round(14*u),pad=Math.round(14*u),ph=Math.round(262*u),py=panelSaja?0:H-ph-m,pw=W-2*m,peta=ph-2*pad;
+  x.save();
+  x.fillStyle='rgba(0,0,0,0.58)';
+  if(x.roundRect){ x.beginPath(); x.roundRect(m,py,pw,ph,Math.round(16*u)); x.fill(); } else x.fillRect(m,py,pw,ph);
+  var mx=m+pad,my=py+pad;
+  if(d.peta){ x.drawImage(d.peta,0,0,256,256,mx,my,peta,peta); }
+  else { x.fillStyle='#DCE6D8'; x.fillRect(mx,my,peta,peta); x.strokeStyle='rgba(90,110,90,0.35)'; x.lineWidth=Math.max(1,u*1.5);
+    for(var g=1;g<6;g++){ x.beginPath(); x.moveTo(mx+peta*g/6,my); x.lineTo(mx+peta*g/6,my+peta); x.stroke(); x.beginPath(); x.moveTo(mx,my+peta*g/6); x.lineTo(mx+peta,my+peta*g/6); x.stroke(); } }
+  // pin di tengah peta
+  var cx=mx+peta/2,cy=my+peta/2,r=Math.round(13*u);
+  x.fillStyle='#E53935'; x.beginPath(); x.arc(cx,cy-r,r,Math.PI,0); x.lineTo(cx,cy+r*0.6); x.closePath(); x.fill();
+  x.fillStyle='#FFFFFF'; x.beginPath(); x.arc(cx,cy-r,r*0.42,0,Math.PI*2); x.fill();
+  if(d.peta||d.alamat){ x.font='600 '+Math.round(13*u)+'px sans-serif'; x.fillStyle='rgba(255,255,255,0.85)'; x.fillText('© OpenStreetMap',mx+4*u,my+peta-6*u); }
+  var tx=mx+peta+Math.round(18*u),tw=m+pw-pad-tx,y=py+pad+Math.round(30*u),w=jamWib(d.ms);
+  function baris(teks,ukuran,tebal,warna,jarak){ x.font=(tebal?'700 ':'500 ')+Math.round(ukuran*u)+'px sans-serif'; x.fillStyle=warna||'#FFFFFF'; x.fillText(potongTeks(x,teks,tw),tx,y); y+=Math.round((jarak||ukuran+9)*u); }
+  baris(d.tempat||(d.lok?'Lokasi GPS':'Lokasi GPS tidak tersedia'),30,true);
+  if(d.alamat){ x.font='500 '+Math.round(21*u)+'px sans-serif'; var kata=d.alamat.split(' '),b1='';
+    while(kata.length&&x.measureText((b1+' '+kata[0]).trim()).width<=tw) b1=(b1+' '+kata.shift()).trim();
+    baris(b1,21,false,'#E8ECF6',28); if(kata.length) baris(kata.join(' '),21,false,'#E8ECF6',30); }
+  if(d.lok) baris('Lat '+d.lok.lat.toFixed(6)+'°  Long '+d.lok.lng.toFixed(6)+'°  ±'+d.lok.akurasi+' m',21,false,'#E8ECF6',30);
+  baris(w.hari+', '+w.tgl+'  '+w.jam+' WIB (GMT+07:00)',22,true,'#9EF0BF',32);
+  (d.subjek||[]).forEach(function(t){ baris(t,22,true,'#FFFFFF',30); });
+  if(d.oleh) baris('Dicatat: '+d.oleh+' · Absensi Wajah',18,false,'#C9D1FF',26);
+  x.restore();
+}
+/**
+ * Kamera foto berstempel waktu dan lokasi.
+ * opsi: { judul, subjek: [teks], oleh, lokasiDaftar }
+ * Hasil: { foto: data URL JPEG, waktu: ms (jam server), lokasi: {lat,lng,akurasi} | null, alamat }
+ */
+function kameraBukti(opsi){
+  return new Promise(function(resolve,reject){
+    var ov=$('#fotoBox'),video=$('#fbVideo'),img=$('#fbHasil'),cap=$('#fbCap'),stat=$('#fbStatus');
+    var hidup=true,stream=null,arah=lsGet('absen.kameraFoto')==='user'?'user':'environment',selisih=0,lok=null,alamat='',peta=null,hasil=null,tik=null,gps=true;
+    function status(t,j){ stat.textContent=t||''; stat.className='progress'+(j?' '+j:''); }
+    function matikan(){ if(stream) stream.getTracks().forEach(function(t){t.stop();}); stream=null; try{video.srcObject=null;}catch(e){} }
+    function tutup(){ hidup=false; clearInterval(tik); matikan(); ov.hidden=true; ['#fbAmbil','#fbBalik','#fbSimpan','#fbUlang','#fbBatal'].forEach(function(s2){$(s2).onclick=null;}); $('#fbFile').onchange=null; }
+    function data(ms){
+      var tempat='';
+      if(lok){ var t=titikTerdekat(lok,opsi.lokasiDaftar); tempat=t?t.t.nama+' · '+teksJarak(t.d)+' dari titik':''; }
+      return {ms:ms,lok:lok,alamat:alamat,peta:peta,tempat:tempat,subjek:opsi.subjek||[],oleh:opsi.oleh||''};
+    }
+    function isiCap(){
+      if(!hidup||!img.hidden) return;
+      var lebar=Math.max(320,Math.round(cap.clientWidth||360)),u=lebar/1000*1.1;
+      cap.width=lebar; cap.height=Math.round(262*u)+2;
+      gambarStempel(cap,data(Date.now()+selisih),true);
+    }
+    function pratinjau(c){
+      gambarStempel(c,data(hasil.waktu));
+      var q=0.85,url=c.toDataURL('image/jpeg',q);
+      while(url&&url.length>1800000&&q>0.5){ q-=0.1; url=c.toDataURL('image/jpeg',q); }
+      hasil.foto=url; img.src=url; img.hidden=false; video.hidden=true; cap.hidden=true;
+      $('#fbAksiAmbil').hidden=true; $('#fbAksiSimpan').hidden=false;
+      status(lok?'Periksa foto, lalu Simpan.':'Foto tanpa koordinat GPS. Simpan bila tetap ingin dipakai.',lok?'':'err');
+    }
+    function ulang(){ hasil=null; img.hidden=true; img.removeAttribute('src'); video.hidden=false; cap.hidden=false; $('#fbAksiAmbil').hidden=false; $('#fbAksiSimpan').hidden=true; status(gps&&!lok?'Mencari GPS…':''); isiCap(); }
+    async function nyalakan(){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:arah,width:{ideal:1920},height:{ideal:1440}},audio:false});
+      if(!hidup){ matikan(); return; }
+      video.classList.toggle('depan',arah==='user'); video.srcObject=stream; await video.play();
+    }
+    $('#fbJudul').textContent=opsi.judul||'Foto bukti';
+    ov.hidden=false; img.hidden=true; video.hidden=false; cap.hidden=false; $('#fbAksiAmbil').hidden=false; $('#fbAksiSimpan').hidden=true;
+    status('Menyiapkan kamera dan GPS');
+    api('waktu').then(function(r){ if(r&&r.sekarang) selisih=r.sekarang-Date.now(); }).catch(function(){});
+    ambilLokasi(function(ak){ if(hidup&&!hasil) status('Mencari GPS, ketepatan sekarang ±'+ak+' m'); }).then(function(p){
+      if(!hidup) return; lok=p; gps=false; if(!hasil) status('GPS terbaca, ketepatan ±'+p.akurasi+' m','ok'); isiCap();
+      muatPeta(p).then(function(c){ peta=c; isiCap(); });
+      cariAlamat(p).then(function(a){ alamat=a; isiCap(); });
+    }).catch(function(e){ gps=false; if(hidup&&!hasil) status((PESAN_LOKASI[e&&e.message]||PESAN_LOKASI.LOKASI_GAGAL)+' Foto tetap bisa diambil tanpa koordinat.','err'); });
+    tik=setInterval(isiCap,1000); setTimeout(isiCap,50);
+    nyalakan().catch(function(){ status('Kamera tidak bisa dibuka di peramban ini. Ketuk "Pakai kamera HP".','err'); });
+    $('#fbBalik').onclick=async function(){ arah=arah==='user'?'environment':'user'; lsSet('absen.kameraFoto',arah); matikan(); try{ await nyalakan(); }catch(e){ status('Kamera lain tidak tersedia.','err'); } };
+    $('#fbAmbil').onclick=function(){
+      if(!video.videoWidth){ status('Kamera belum siap. Tunggu sebentar atau pakai kamera HP.','err'); return; }
+      var w=video.videoWidth,t=video.videoHeight,k=Math.min(1,1600/Math.max(w,t)),c=document.createElement('canvas');
+      c.width=Math.round(w*k); c.height=Math.round(t*k);
+      var cx=c.getContext('2d'); if(arah==='user'){ cx.translate(c.width,0); cx.scale(-1,1); } cx.drawImage(video,0,0,c.width,c.height); cx.setTransform(1,0,0,1,0,0);
+      hasil={waktu:Date.now()+selisih}; pratinjau(c);
+    };
+    $('#fbFile').onchange=async function(e){
+      var fl=e.target.files&&e.target.files[0]; e.target.value=''; if(!fl||!hidup) return;
+      try{ var c=await fileKeKanvas(fl,1600); hasil={waktu:Date.now()+selisih}; pratinjau(c); }catch(err){ status('Foto tidak bisa dibaca. Coba lagi.','err'); }
+    };
+    $('#fbUlang').onclick=ulang;
+    $('#fbSimpan').onclick=function(){ if(!hasil||!hasil.foto) return; var h2={foto:hasil.foto,waktu:hasil.waktu,lokasi:lok,alamat:alamat}; tutup(); resolve(h2); };
+    $('#fbBatal').onclick=function(){ tutup(); reject(new Error('BATAL')); };
+  });
+}
+async function lihatFoto(id,judul){
+  var r=await g('fotoBukti',id); if(!hasilOk(r)) return;
+  bukaLembar(judul||'Foto bukti',h('div',{class:'view'},h('img',{class:'fotobukti',src:r.data,alt:'Foto bukti berstempel'}),
+    h('p',{class:'hint'},r.nama),h('div',{class:'actions'},h('a',{class:'btn',href:r.url,target:'_blank',rel:'noopener'},'Buka di Google Drive'))));
+}
+function jenisCatatan(){ return (T.d&&T.d.jenisCatatan)||(O.d&&O.d.jenisCatatan)||['Terlambat','Lainnya']; }
+function lokasiPetugas(){ return (T.d&&T.d.lokasi)||(O.d&&O.d.lokasi)||[]; }
+function namaPetugas(){ return O.d&&!$('#layarOperator').hidden?(O.d.peran==='operator'?'Operator ':'')+O.d.nama:(T.d?T.d.pendidik:''); }
+function waktuTeks(c){ if(!c) return ''; var d=c.slice(0,10); return tglPanjang(d).replace(/^(\w+), /,'$1, ')+' '+c.slice(11,16).replace(':','.'); }
+function itemCatatan(c,bolehHapus,segarkan){
+  return h('li',{class:'catitem'},
+    h('span',{class:'nm'},c.jenis+(c.nama?' · '+c.nama:'')),
+    c.isi?h('span',null,c.isi):null,
+    h('span',{class:'meta'},'Dicatat '+waktuTeks(c.waktu)+' oleh '+c.oleh+(c.kirim?'':' · tidak dikirim ke orang tua')),
+    c.lokasi?h('span',{class:'meta'},(c.waktuFoto?'Foto '+c.waktuFoto.slice(11,16).replace(':','.')+' · ':'')+c.lokasi):null,
+    h('div',{class:'actions'},c.foto?h('button',{type:'button',class:'btn small',onclick:function(e){ kerja(e.currentTarget,function(){ return lihatFoto(c.foto,c.jenis+' · '+(c.nama||'')); }); }},'Lihat foto'):null,
+      bolehHapus?h('button',{type:'button',class:'btn small danger',onclick:function(e){
+        if(!window.confirm('Hapus catatan "'+c.jenis+'"'+(c.foto?' beserta fotonya':'')+'?')) return;
+        kerja(e.currentTarget,async function(){ var r=await g('hapusCatatan',c.id); if(!hasilOk(r)) return; toast('Catatan dihapus.'); if(segarkan) await segarkan(); });
+      }},'Hapus'):null));
+}
+/**
+ * Lembar satu siswa: foto bukti hadir (bila ada pertemuan) dan catatan kedisiplinan.
+ * m: {id, nama, kelas, kelasId, status, foto, via}; k: {sesi: kode pertemuan atau ''}
+ */
+function lembarCatat(m,k){
+  k=k||{};
+  var pendidik=!O.d||$('#layarOperator').hidden;
+  var riwayat=h('ul',{class:'plain'},h('li',{class:'empty'},'Memuat catatan'));
+  async function muatRiwayat(){
+    try{ var r=await g('catatanSiswa',m.id); riwayat.textContent='';
+      if(!r||!r.ok){ riwayat.appendChild(h('li',{class:'empty'},(r&&r.pesan)||'Tidak bisa memuat.')); return; }
+      if(!r.catatan.length) riwayat.appendChild(h('li',{class:'empty'},'Belum ada catatan.'));
+      r.catatan.forEach(function(c){ riwayat.appendChild(itemCatatan(c,pendidik,muatRiwayat)); });
+    }catch(e){ riwayat.textContent=''; riwayat.appendChild(h('li',{class:'empty'},'Gangguan jaringan. Tutup lalu buka lagi.')); }
+  }
+  var bagianAbsen=null;
+  if(k.sesi){
+    var stSel=h('select',{id:'edFbStatus'},[['H','Hadir'],['S','Sakit'],['I','Izin']].map(function(o){return h('option',{value:o[0]},o[1]);}));
+    var ket=h('input',{id:'edFbKet',type:'text',maxlength:'120',placeholder:'mis. wajah tidak dikenali, HP rusak, surat dokter'});
+    bagianAbsen=h('div',{class:'card'},h('h2',null,'Foto bukti absen'),
+      h('p',{class:'hint'},'Untuk siswa yang terkendala absen wajah. Foto diberi stempel waktu, lokasi GPS, dan alamat, lalu kehadirannya dicatat. Status sekarang: '+(ST[m.status]?ST[m.status]+(m.via?' ('+(VIA[m.via]||m.via)+')':''):'belum absen')+'.'),
+      m.foto?h('div',{class:'actions'},h('button',{type:'button',class:'btn small',onclick:function(e){ kerja(e.currentTarget,function(){ return lihatFoto(m.foto,'Foto bukti absen · '+m.nama); }); }},'Lihat foto bukti absen')):null,
+      h('div',{class:'rowform'},h('label',{for:'edFbStatus'},'Status',stSel),h('label',{for:'edFbKet'},'Kendala',ket)),
+      h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+        var st=stSel.value,f;
+        try{ f=await kameraBukti({judul:'Foto bukti · '+m.nama,subjek:[m.nama+' · '+m.kelas,'Absen: '+ST[st]+(ket.value.trim()?' · '+ket.value.trim():'')],oleh:namaPetugas(),lokasiDaftar:lokasiPetugas()}); }
+        catch(err){ if(err&&err.message==='BATAL') return; throw err; }
+        toast('Menyimpan foto…');
+        var r=await g('absenFoto',k.sesi,m.id,st,f.foto,f.waktu,f.lokasi,f.alamat,ket.value); if(!hasilOk(r)) return;
+        tutupLembar(); toast(r.nama+' tercatat '+ST[r.status]+' pukul '+r.jam+' dengan foto bukti.');
+        if(T.tab==='sesi'&&T.kode===k.sesi) await muatSesi(); else muatOperatorDiam();
+      }); }},'Ambil foto bukti & simpan')));
+  }
+  var jenis=h('select',{id:'edCatJenis'},h('option',{value:''},'Pilih jenis catatan'),jenisCatatan().map(function(j){return h('option',{value:j},j);}));
+  var isi=h('textarea',{id:'edCatIsi',rows:'3',maxlength:'400',placeholder:'mis. datang 07.25 setelah gerbang ditutup'});
+  var kirim=h('input',{type:'checkbox',id:'edCatKirim',checked:true});
+  var pakaiFoto=h('input',{type:'checkbox',id:'edCatFoto'});
+  bukaLembar(m.nama+(m.kelas?' · '+m.kelas:''),h('div',{class:'view'},
+    bagianAbsen,
+    h('div',{class:'card'},h('h2',null,'Catatan kedisiplinan baru'),
+      h('div',{class:'fgroup'},h('label',{class:'field',for:'edCatJenis'},'Jenis'),jenis),
+      h('div',{class:'fgroup'},h('label',{class:'field',for:'edCatIsi'},'Catatan'),isi),
+      h('label',{class:'check',for:'edCatFoto'},pakaiFoto,'Sertakan foto berstempel waktu dan lokasi'),
+      h('label',{class:'check',for:'edCatKirim'},kirim,'Ikut dikirim di rekap WhatsApp orang tua'),
+      h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',onclick:function(e){ kerja(e.currentTarget,async function(){
+        if(!jenis.value){ toast('Pilih jenis catatan.'); return; }
+        var o={anggotaId:m.id,sesiId:k.sesi||'',jenis:jenis.value,isi:isi.value,kirim:kirim.checked};
+        if(pakaiFoto.checked){
+          var f; try{ f=await kameraBukti({judul:jenis.value+' · '+m.nama,subjek:[m.nama+' · '+m.kelas,jenis.value+(isi.value.trim()?': '+isi.value.trim():'')],oleh:namaPetugas(),lokasiDaftar:lokasiPetugas()}); }
+          catch(err){ if(err&&err.message==='BATAL') return; throw err; }
+          o.foto=f.foto; o.waktuFoto=f.waktu; o.lokasi=f.lokasi; o.alamat=f.alamat; toast('Menyimpan foto…');
+        }
+        var r=await g('simpanCatatan',o); if(!hasilOk(r)) return;
+        toast('Catatan untuk '+r.nama+' tersimpan pukul '+r.waktu.slice(11,16).replace(':','.')+'.');
+        jenis.value=''; isi.value=''; pakaiFoto.checked=false; kirim.checked=true; await muatRiwayat();
+      }); }},'Simpan catatan'))),
+    h('div',{class:'card'},h('h2',null,'Riwayat catatan'),riwayat)));
+  muatRiwayat();
+}
+/** Operator: pilih siswa dari kelas pertemuan untuk foto bukti atau catatan. */
+async function pilihSiswa(s,btn){
+  await kerja(btn,async function(){
+    var r=await g('siswaPetugas',s.kelasId||''); if(!hasilOk(r)) return;
+    var cari=h('input',{id:'edCariSiswa',type:'text',placeholder:'Ketik nama atau NIS',autocomplete:'off'});
+    var daftar=h('ul',{class:'plain carisiswa'});
+    function tampil(){
+      var q=cari.value.trim().toLowerCase(); daftar.textContent='';
+      r.siswa.filter(function(x){ return !q||x.nama.toLowerCase().indexOf(q)>=0||String(x.nis).indexOf(q)>=0; }).slice(0,60).forEach(function(x){
+        daftar.appendChild(h('li',null,h('div',{class:'who'},h('span',{class:'nm'},x.nama),h('span',{class:'meta'},x.nis?'NIS/NIM '+x.nis:'')),
+          h('button',{type:'button',class:'btn small primary',onclick:function(){ lembarCatat({id:x.id,nama:x.nama,kelas:s.kelas,kelasId:s.kelasId},{sesi:s.kode}); }},'Pilih')));
+      });
+      if(!daftar.children.length) daftar.appendChild(h('li',{class:'empty'},'Tidak ada yang cocok.'));
+    }
+    cari.addEventListener('input',tampil);
+    bukaLembar('Pilih siswa · '+s.kelas,h('div',{class:'view'},h('div',{class:'fgroup'},h('label',{class:'field',for:'edCariSiswa'},'Cari siswa'),cari),daftar));
+    tampil(); setTimeout(function(){ cari.focus(); },50);
+  });
+}
+async function muatCatatanRekap(kelasId,bulan){
+  var ul=$('#rCatatan'); ul.textContent='';
+  try{
+    var r=await g('catatanKelas',kelasId,bulan); if(!r||!r.ok||$('#rKelas').value!==kelasId) return;
+    $('#rCatInfo').textContent=r.catatan.length?r.catatan.length+' catatan':'';
+    if(!r.catatan.length) ul.appendChild(h('li',{class:'empty'},'Belum ada catatan kedisiplinan pada periode ini.'));
+    r.catatan.slice(0,200).forEach(function(c){ ul.appendChild(itemCatatan(c,true,function(){ return muatCatatanRekap(kelasId,bulan); })); });
+  }catch(e){}
+}
+
 /* ---------- lembar (dialog) ---------- */
 var dlg=$('#dlg');
 function bukaLembar(judul,node){ $('#dlgJudul').textContent=judul; var b=$('#dlgIsi'); b.textContent=''; b.appendChild(node); if(dlg.showModal){ if(!dlg.open) dlg.showModal(); } else dlg.setAttribute('open',''); }
@@ -1626,7 +1911,8 @@ function renderOperator(){
       h('div',{class:'who'},h('span',{class:'nm'},s.kelas+', pertemuan ke-'+s.ke),
         h('span',{class:'meta'},(s.jamMulai?s.jamMulai+(s.jamSelesai?'–'+s.jamSelesai:'')+' · ':'')+s.wajah+' dari '+s.total+' wajah terdaftar'),
         h('span',{class:'angka'},s.hadir+' / '+s.total+' hadir')),
-      h('button',{type:'button',class:'btn primary',disabled:!s.wajah,onclick:function(e){ pindaiOperator(s,e.currentTarget); }},'Mulai pindai')));
+      h('div',{class:'actions'},h('button',{type:'button',class:'btn primary',disabled:!s.wajah,onclick:function(e){ pindaiOperator(s,e.currentTarget); }},'Mulai pindai'),
+        h('button',{type:'button',class:'btn',onclick:function(e){ pilihSiswa(s,e.currentTarget); }},'Foto / catatan siswa'))));
   });
   $('#oKet').textContent=d.kelasBoleh&&d.kelasBoleh.length?'Akun ini hanya untuk kelas: '+d.kelasBoleh.join(', ')+'.':'';
 }
